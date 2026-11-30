@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { extractTokenFromRequest, verifyToken } from "@/lib/auth";
@@ -17,7 +19,6 @@ export async function GET(req: Request) {
   const action = url.searchParams.get("action");
 
   if (action === "template") {
-    // Generate sample Excel template
     const sampleRows = [
       {
         "Company Name": "Tata AIA Life",
@@ -54,7 +55,7 @@ export async function GET(req: Request) {
     const worksheet = XLSX.utils.json_to_sheet(sampleRows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Insurance_Plans");
-    const buf = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    const buf = XLSX.write(workbook, { type: "array", bookType: "xlsx" });
 
     return new Response(buf, {
       status: 200,
@@ -92,8 +93,7 @@ export async function POST(req: Request) {
     }
 
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const workbook = XLSX.read(buffer, { type: "buffer" });
+    const workbook = XLSX.read(new Uint8Array(bytes), { type: "array" });
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
     const rows = XLSX.utils.sheet_to_json<any>(sheet);

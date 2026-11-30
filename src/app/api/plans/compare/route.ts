@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { extractTokenFromRequest, verifyToken } from "@/lib/auth";
@@ -26,7 +28,6 @@ export interface ComparisonPlan {
 
 export async function GET(req: Request) {
   try {
-    // 1. Strict RBAC & Approval Gate
     const token = extractTokenFromRequest(req);
     if (!token) {
       return NextResponse.json(
@@ -56,7 +57,6 @@ export async function GET(req: Request) {
       );
     }
 
-    // Approval Wall: Only SUPER_ADMIN or APPROVED agents can access
     if (user.role !== "SUPER_ADMIN" && user.status !== "APPROVED") {
       return NextResponse.json(
         {
@@ -68,17 +68,15 @@ export async function GET(req: Request) {
       );
     }
 
-    // 2. Parse query parameters
     const url = new URL(req.url);
     const category = url.searchParams.get("category") || "ALL";
     const minPremium = parseFloat(url.searchParams.get("minPremium") || "0");
     const maxPremium = parseFloat(url.searchParams.get("maxPremium") || "999999999");
     const tenure = parseInt(url.searchParams.get("tenure") || "0");
     const minReturnRate = parseFloat(url.searchParams.get("minReturnRate") || "0");
-    const sourceFilter = url.searchParams.get("source") || "ALL"; // ALL | LIVE_API | EXCEL | MANUAL
-    const sortBy = url.searchParams.get("sortBy") || "commission_desc"; // commission_desc | return_desc | premium_asc
+    const sourceFilter = url.searchParams.get("source") || "ALL";
+    const sortBy = url.searchParams.get("sortBy") || "commission_desc";
 
-    // 3. Fetch from D1 / SQLite database
     let dbQuery = "SELECT * FROM insurance_plans WHERE is_active = 1";
     const dbParams: any[] = [];
 
@@ -109,7 +107,6 @@ export async function GET(req: Request) {
 
     const rawDbPlans = await db.query(dbQuery, dbParams);
 
-    // 4. Fetch from active API Connectors (with Mock Dynamic Simulation)
     let connectorQuery = "SELECT * FROM api_connectors WHERE is_active = 1";
     const connectorParams: any[] = [];
     if (category !== "ALL") {
@@ -120,10 +117,8 @@ export async function GET(req: Request) {
     const activeConnectors = await db.query(connectorQuery, connectorParams);
     const apiPlans: ComparisonPlan[] = [];
 
-    // Dynamically simulate live quotes from connectors if source is not restricted to EXCEL
     if (sourceFilter !== "EXCEL" && sourceFilter !== "MANUAL") {
       for (const connector of activeConnectors) {
-        // Built-in Live Quoting Engine
         let simulatedPremium = 12000;
         let simulatedReturn = 0;
         let simulatedTenure = 1;
@@ -156,7 +151,6 @@ export async function GET(req: Request) {
           benHi = "जीरो कोपे; असीमित बार 100% बीमा राशि रीस्टोर; रूम रेंट पर कोई सीमा नहीं";
         }
 
-        // Apply filters to simulated API plans
         if (minPremium > 0 && simulatedPremium < minPremium) continue;
         if (maxPremium < 999999999 && simulatedPremium > maxPremium) continue;
         if (minReturnRate > 0 && simulatedRate < minReturnRate) continue;
@@ -193,7 +187,6 @@ export async function GET(req: Request) {
       }
     }
 
-    // 5. Merge DB plans and calculate exact payouts
     const mergedList: ComparisonPlan[] = [];
 
     if (sourceFilter !== "LIVE_API") {
@@ -228,10 +221,8 @@ export async function GET(req: Request) {
       }
     }
 
-    // Add API plans
     mergedList.push(...apiPlans);
 
-    // 6. Sort
     if (sortBy === "commission_desc") {
       mergedList.sort((a, b) => b.agent_payout_rupees - a.agent_payout_rupees);
     } else if (sortBy === "return_desc") {

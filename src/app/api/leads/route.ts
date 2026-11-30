@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { extractTokenFromRequest, verifyToken } from "@/lib/auth";
@@ -37,7 +39,6 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     const leadStatus = status || "NEW";
 
-    // Auto calculate renewal due date if policy is closed
     let renewalDueDate: string | null = null;
     if (leadStatus === "CLOSED" && policy_start_date) {
       const startDate = new Date(policy_start_date);
@@ -96,7 +97,6 @@ export async function GET(req: Request) {
     const params: any[] = [];
 
     if (payload.role !== "SUPER_ADMIN") {
-      // Agents can view their assigned leads and public leads
       query += " WHERE agent_id = ? OR agent_id IS NULL";
       params.push(payload.id);
     }

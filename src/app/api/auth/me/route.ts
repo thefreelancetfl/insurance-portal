@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 import { NextResponse } from "next/server";
 import { extractTokenFromRequest, verifyToken } from "@/lib/auth";
 import { getDb } from "@/db";
