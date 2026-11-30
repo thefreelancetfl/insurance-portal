@@ -1,0 +1,17 @@
+{
+  "name": "BimaPortal - Hybrid Insurance & Agent Commission Platform",
+  "short_name": "BimaPortal",
+  "description": "Zero-Cost B2B & B2C Insurance Comparison and High Commission Portal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

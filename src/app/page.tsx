@@ -1,0 +1,582 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { 
+  Car, 
+  Bike, 
+  HeartHandshake, 
+  Activity, 
+  TrendingUp, 
+  PieChart, 
+  CheckCircle2, 
+  ShieldCheck, 
+  Sparkles, 
+  ArrowRight, 
+  PhoneCall,
+  X,
+  LogIn,
+  UserPlus,
+  Zap,
+  ChevronRight
+} from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { useUser } from "@/lib/user-context";
+
+export default function HomePage() {
+  const { t, lang } = useLanguage();
+  const { user } = useUser();
+
+  // Calculator State
+  const [calcTab, setCalcTab] = useState<"SAVINGS" | "TERM" | "VEHICLE">("SAVINGS");
+  const [depositAmount, setDepositAmount] = useState<number>(50000);
+  const [tenureYears, setTenureYears] = useState<number>(10);
+  const [interestRate, setInterestRate] = useState<number>(8.0);
+
+  // Lead Modal State
+  const [showLeadModal, setShowLeadModal] = useState<boolean>(false);
+  const [leadName, setLeadName] = useState<string>("");
+  const [leadPhone, setLeadPhone] = useState<string>("");
+  const [leadSubmitting, setLeadSubmitting] = useState<boolean>(false);
+  const [leadSubmitted, setLeadSubmitted] = useState<boolean>(false);
+
+  // Live Calculations
+  let totalInvested = 0;
+  let estimatedGain = 0;
+  let maturityValue = 0;
+
+  if (calcTab === "SAVINGS") {
+    totalInvested = depositAmount * tenureYears;
+    const r = interestRate / 100;
+    const factor = Math.pow(1 + r, tenureYears);
+    maturityValue = Math.round(depositAmount * ((factor - 1) / r) * (1 + r));
+    estimatedGain = maturityValue - totalInvested;
+  } else if (calcTab === "TERM") {
+    totalInvested = depositAmount * tenureYears;
+    maturityValue = Math.max(10000000, depositAmount * 150);
+    estimatedGain = maturityValue - totalInvested;
+  } else {
+    totalInvested = depositAmount;
+    maturityValue = depositAmount * 65;
+    estimatedGain = maturityValue;
+  }
+
+  const handleLeadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!leadName || !leadPhone) return;
+    setLeadSubmitting(true);
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_name: leadName,
+          customer_phone: leadPhone,
+          category: calcTab === "SAVINGS" ? "SAVINGS" : calcTab === "TERM" ? "TERM" : "CAR",
+          selected_plan_name: `Public Calculator Quote (${calcTab})`,
+          premium_amount: depositAmount,
+          status: "NEW",
+        }),
+      });
+      if (res.ok) {
+        setLeadSubmitted(true);
+        setTimeout(() => {
+          setShowLeadModal(false);
+          setLeadSubmitted(false);
+          setLeadName("");
+          setLeadPhone("");
+        }, 2200);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLeadSubmitting(false);
+    }
+  };
+
+  const categories = [
+    { 
+      id: "SAVINGS", 
+      name: t("catSavings"), 
+      icon: TrendingUp, 
+      gradient: "from-[#34C759]/15 to-[#30B0C7]/15",
+      iconColor: "text-[#34C759]",
+      border: "border-[#34C759]/30"
+    },
+    { 
+      id: "TERM", 
+      name: t("catTerm"), 
+      icon: HeartHandshake, 
+      gradient: "from-[#0071E3]/15 to-[#5856D6]/15",
+      iconColor: "text-[#0071E3]",
+      border: "border-[#0071E3]/30"
+    },
+    { 
+      id: "HEALTH", 
+      name: t("catHealth"), 
+      icon: Activity, 
+      gradient: "from-[#FF2D55]/15 to-[#FF375F]/15",
+      iconColor: "text-[#FF2D55]",
+      border: "border-[#FF2D55]/30"
+    },
+    { 
+      id: "CAR", 
+      name: t("catCar"), 
+      icon: Car, 
+      gradient: "from-[#5856D6]/15 to-[#0071E3]/15",
+      iconColor: "text-[#5856D6]",
+      border: "border-[#5856D6]/30"
+    },
+    { 
+      id: "BIKE", 
+      name: t("catBike"), 
+      icon: Bike, 
+      gradient: "from-[#FF9500]/15 to-[#FFCC00]/15",
+      iconColor: "text-[#FF9500]",
+      border: "border-[#FF9500]/30"
+    },
+    { 
+      id: "MUTUAL_FUND", 
+      name: t("catMutualFund"), 
+      icon: PieChart, 
+      gradient: "from-[#AF52DE]/15 to-[#5856D6]/15",
+      iconColor: "text-[#AF52DE]",
+      border: "border-[#AF52DE]/30"
+    },
+  ];
+
+  const destinationAfterLogin = user
+    ? user.role === "SUPER_ADMIN"
+      ? "/admin"
+      : user.status === "APPROVED"
+      ? "/dashboard"
+      : "/pending-approval"
+    : "/login";
+
+  return (
+    <div className="space-y-16 pb-20">
+      {/* Hero Section with Ambient Flare */}
+      <section className="relative pt-12 pb-14 md:pt-20 md:pb-24 overflow-hidden">
+        {/* Soft Radial Center Flare */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-[#0071E3]/12 via-[#AF52DE]/10 to-transparent blur-3xl pointer-events-none rounded-full" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+          {/* Apple Pill Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full apple-glass shadow-apple-card text-xs font-semibold text-[#1D1D1F] border border-white/80">
+            <span className="w-2 h-2 rounded-full bg-[#34C759] animate-pulse" />
+            <span className="text-[#0071E3] font-bold">100% Free Platform</span>
+            <span className="text-[#86868B]">•</span>
+            <span className="text-[#86868B]">Zero Cost Portal</span>
+          </div>
+
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-[#1D1D1F] tracking-[-0.03em] max-w-4xl mx-auto leading-[1.08]">
+            {t("heroTitle")}
+          </h1>
+
+          <p className="text-base sm:text-lg text-[#86868B] max-w-2xl mx-auto font-normal leading-relaxed">
+            {t("heroSubtitle")}
+          </p>
+
+          {/* Dual Action Buttons */}
+          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-3">
+            <a
+              href="#calculators"
+              className="px-6 py-3 rounded-full text-sm font-semibold bg-gradient-to-b from-[#0077ED] to-[#0071E3] hover:from-[#0082FB] hover:to-[#0077ED] text-white shadow-apple-btn transition-all flex items-center gap-2 active:scale-[0.98]"
+            >
+              <span>{t("heroCtaCalculate")}</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+
+            <Link
+              href={destinationAfterLogin}
+              className="px-6 py-3 rounded-full text-sm font-semibold bg-gradient-to-b from-[#2C2C2E] to-[#1D1D1F] hover:from-[#3A3A3C] hover:to-[#2C2C2E] text-white shadow-apple-dark-btn transition-all flex items-center gap-2 active:scale-[0.98]"
+            >
+              <LogIn className="w-4 h-4 text-white/80" />
+              <span>{user ? t("dashboard") : lang === "hi" ? "एजेंट / एडमिन लॉगिन" : "Partner / Admin Login"}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Apple Dark Glassmorphic Partner Access Card */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative rounded-3xl apple-glass-dark p-6 sm:p-10 text-white shadow-apple-pop overflow-hidden specular-top group">
+          {/* Subtle Ambient Flare inside card */}
+          <div className="absolute -right-20 -top-20 w-80 h-80 bg-gradient-to-br from-[#0071E3]/30 via-[#34C759]/20 to-transparent blur-2xl rounded-full pointer-events-none" />
+          <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-gradient-to-tr from-[#AF52DE]/25 to-transparent blur-2xl rounded-full pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-2 text-center md:text-left">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold text-[#0077ED] uppercase tracking-wider">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#34C759]" />
+                <span>{lang === "hi" ? "आधिकारिक पार्टनर पोर्टल" : "Authorized Partner Network"}</span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                {lang === "hi" ? "आंतरिक कमीशन दरें व तुलना देखने के लिए लॉगिन करें" : "Access Internal Commissions & Live Quotes"}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
+                {lang === "hi"
+                  ? "35% तक का उच्चतम कमीशन स्लैब, 21+ सत्यापित प्लान्स और 1-क्लिक WhatsApp कोटेशन जनरेटर केवल अधिकृत पार्टनर्स के लिए उपलब्ध हैं।"
+                  : "Unlock up to 35% commission payouts, multi-provider API comparisons, and one-click WhatsApp client quotes."}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/login"
+                className="px-5 py-2.5 rounded-full text-xs font-bold bg-white text-[#1D1D1F] hover:bg-slate-100 shadow-[0_2px_8px_rgba(255,255,255,0.3)] transition-all flex items-center gap-1.5 active:scale-[0.98]"
+              >
+                <LogIn className="w-4 h-4 text-[#0071E3]" />
+                <span>{lang === "hi" ? "पार्टनर लॉगिन" : "Partner Sign In"}</span>
+              </Link>
+
+              <Link
+                href="/signup"
+                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-b from-[#0077ED] to-[#0071E3] hover:from-[#0082FB] hover:to-[#0077ED] text-white shadow-apple-btn transition-all flex items-center gap-1.5 active:scale-[0.98]"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>{lang === "hi" ? "नया एजेंट पंजीकरण" : "New Agent Register"}</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Category Pills (macOS Frosted App Tiles) */}
+      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-8">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
+            {t("categories")}
+          </h2>
+          <p className="text-xs text-[#86868B] mt-1">Explore verified insurance segments</p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {categories.map((cat) => {
+            const Icon = cat.icon;
+            return (
+              <Link
+                key={cat.id}
+                href={`/dashboard?category=${cat.id}`}
+                className="apple-glass-card p-4 rounded-3xl hover:shadow-apple-float transition-all flex flex-col items-center text-center gap-3 group border border-white/80 hover:-translate-y-1 specular-top"
+              >
+                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center border ${cat.border} shadow-[0_2px_8px_rgba(0,0,0,0.03)] group-hover:scale-110 transition-transform`}>
+                  <Icon className={`w-7 h-7 ${cat.iconColor}`} />
+                </div>
+                <span className="text-xs font-bold text-[#1D1D1F] tracking-tight">
+                  {cat.name}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Smart Interactive Calculator (macOS Glassmorphic Pane) */}
+      <section id="calculators" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
+        <div className="apple-glass-card rounded-4xl shadow-apple-float border border-white/90 overflow-hidden specular-top">
+          {/* Header & Mac Segmented Switcher */}
+          <div className="p-6 sm:p-8 border-b border-black/[0.05] bg-white/40 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0071E3] mb-1">
+                <Zap className="w-3.5 h-3.5" />
+                <span>Interactive Estimator</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
+                {t("calcTitle")}
+              </h2>
+              <p className="text-xs text-[#86868B] mt-0.5">
+                {t("calcSubtitle")}
+              </p>
+            </div>
+
+            {/* Mac Segmented Switcher Tabs */}
+            <div className="inline-flex p-1 bg-black/[0.05] rounded-full border border-black/[0.04] backdrop-blur-md">
+              <button
+                onClick={() => {
+                  setCalcTab("SAVINGS");
+                  setDepositAmount(50000);
+                  setTenureYears(10);
+                  setInterestRate(8.0);
+                }}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  calcTab === "SAVINGS"
+                    ? "bg-white text-[#1D1D1F] shadow-[0_2px_6px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F]"
+                }`}
+              >
+                {t("tabSavings")}
+              </button>
+              <button
+                onClick={() => {
+                  setCalcTab("TERM");
+                  setDepositAmount(15000);
+                  setTenureYears(30);
+                  setInterestRate(0);
+                }}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  calcTab === "TERM"
+                    ? "bg-white text-[#1D1D1F] shadow-[0_2px_6px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F]"
+                }`}
+              >
+                {t("tabTerm")}
+              </button>
+              <button
+                onClick={() => {
+                  setCalcTab("VEHICLE");
+                  setDepositAmount(10500);
+                  setTenureYears(1);
+                  setInterestRate(0);
+                }}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  calcTab === "VEHICLE"
+                    ? "bg-white text-[#1D1D1F] shadow-[0_2px_6px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F]"
+                }`}
+              >
+                {t("tabVehicle")}
+              </button>
+            </div>
+          </div>
+
+          {/* Calculator Body */}
+          <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Controls */}
+            <div className="lg:col-span-7 space-y-6 flex flex-col justify-between">
+              {/* Slider 1: Deposit */}
+              <div className="space-y-2.5">
+                <div className="flex justify-between items-center text-xs font-bold text-[#1D1D1F]">
+                  <span>{t("depositAmount")}</span>
+                  <span className="text-[#0071E3] text-sm font-extrabold bg-[#0071E3]/10 px-3 py-1 rounded-full border border-[#0071E3]/20 shadow-xs">
+                    ₹{depositAmount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={calcTab === "SAVINGS" ? 10000 : calcTab === "TERM" ? 5000 : 1500}
+                  max={calcTab === "SAVINGS" ? 500000 : calcTab === "TERM" ? 100000 : 50000}
+                  step={calcTab === "SAVINGS" ? 5000 : 1000}
+                  value={depositAmount}
+                  onChange={(e) => setDepositAmount(Number(e.target.value))}
+                  className="w-full h-2 bg-black/[0.08] rounded-lg appearance-none cursor-pointer accent-[#0071E3]"
+                />
+              </div>
+
+              {/* Slider 2: Tenure */}
+              {calcTab !== "VEHICLE" && (
+                <div className="space-y-2.5">
+                  <div className="flex justify-between items-center text-xs font-bold text-[#1D1D1F]">
+                    <span>{t("tenureYears")}</span>
+                    <span className="text-[#0071E3] text-sm font-extrabold bg-[#0071E3]/10 px-3 py-1 rounded-full border border-[#0071E3]/20 shadow-xs">
+                      {tenureYears} {t("yearsUnit")}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={calcTab === "SAVINGS" ? 5 : 10}
+                    max={calcTab === "SAVINGS" ? 25 : 40}
+                    step={1}
+                    value={tenureYears}
+                    onChange={(e) => setTenureYears(Number(e.target.value))}
+                    className="w-full h-2 bg-black/[0.08] rounded-lg appearance-none cursor-pointer accent-[#0071E3]"
+                  />
+                </div>
+              )}
+
+              {/* Slider 3: Expected Rate (Savings only) */}
+              {calcTab === "SAVINGS" && (
+                <div className="space-y-2.5">
+                  <div className="flex justify-between items-center text-xs font-bold text-[#1D1D1F]">
+                    <span>{t("expectedRate")}</span>
+                    <span className="text-[#34C759] text-sm font-extrabold bg-[#34C759]/10 px-3 py-1 rounded-full border border-[#34C759]/20 shadow-xs">
+                      {interestRate.toFixed(1)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={5.0}
+                    max={12.0}
+                    step={0.1}
+                    value={interestRate}
+                    onChange={(e) => setInterestRate(Number(e.target.value))}
+                    className="w-full h-2 bg-black/[0.08] rounded-lg appearance-none cursor-pointer accent-[#34C759]"
+                  />
+                </div>
+              )}
+
+              {/* Benefit Badges */}
+              <div className="pt-2 grid grid-cols-2 gap-2.5 text-xs text-[#86868B]">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
+                  <span>100% Tax Free Maturity</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
+                  <span>99%+ Claim Ratio</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
+                  <span>Instant Digital Delivery</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
+                  <span>Zero Advisory Fees</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Apple Dark Glass Output Card */}
+            <div className="lg:col-span-5 rounded-3xl apple-glass-dark p-6 sm:p-7 text-white flex flex-col justify-between shadow-apple-pop specular-top relative overflow-hidden">
+              {/* Corner Flare */}
+              <div className="absolute top-0 right-0 w-44 h-44 bg-[#0071E3]/25 blur-2xl rounded-full pointer-events-none" />
+
+              <div className="relative z-10 space-y-5">
+                <div>
+                  <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block">
+                    {t("maturityValue")}
+                  </span>
+                  <div className="text-3xl sm:text-4xl font-black text-[#34C759] mt-1 tracking-tight drop-shadow-sm">
+                    ₹{maturityValue.toLocaleString("en-IN")}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                  <div>
+                    <span className="text-[10px] text-white/50 block font-medium">
+                      {t("totalInvested")}
+                    </span>
+                    <span className="text-sm font-bold text-white/90 mt-0.5 block">
+                      ₹{totalInvested.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-white/50 block font-medium">
+                      {t("estimatedGain")}
+                    </span>
+                    <span className="text-sm font-bold text-[#34C759] mt-0.5 block">
+                      +₹{estimatedGain.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative z-10 pt-6">
+                <button
+                  onClick={() => setShowLeadModal(true)}
+                  className="w-full py-3 rounded-full text-xs font-bold bg-gradient-to-b from-[#34C759] to-[#28A745] hover:from-[#3CD062] hover:to-[#34C759] text-white shadow-apple-emerald-btn transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span>{t("getQuoteBtn")}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Apple Why Choose Us Cards */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="apple-glass-card p-6 rounded-3xl shadow-apple-card space-y-3 specular-top">
+            <div className="w-12 h-12 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center border border-[#0071E3]/20 shadow-xs">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#1D1D1F]">Direct Comparison</h3>
+            <p className="text-xs text-[#86868B] leading-relaxed">
+              Real-time quotes from IRDAI licensed insurers with verified claim settlement ratios.
+            </p>
+          </div>
+
+          <div className="apple-glass-card p-6 rounded-3xl shadow-apple-card space-y-3 specular-top">
+            <div className="w-12 h-12 rounded-2xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center border border-[#34C759]/20 shadow-xs">
+              <TrendingUp className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#1D1D1F]">Guaranteed Rates</h3>
+            <p className="text-xs text-[#86868B] leading-relaxed">
+              Transparent policy payout calculations without hidden agent charges or deductions.
+            </p>
+          </div>
+
+          <div className="apple-glass-card p-6 rounded-3xl shadow-apple-card space-y-3 specular-top">
+            <div className="w-12 h-12 rounded-2xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center border border-[#AF52DE]/20 shadow-xs">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-extrabold text-[#1D1D1F]">Highest Commission</h3>
+            <p className="text-xs text-[#86868B] leading-relaxed">
+              Industry-leading commission slabs for registered insurance partners and operators.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Free Callback Modal (Apple Sheet Style) */}
+      {showLeadModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="apple-glass-card rounded-3xl max-w-sm w-full p-6 shadow-apple-pop border border-white/90 relative animate-in fade-in zoom-in-95 specular-top">
+            <button
+              onClick={() => setShowLeadModal(false)}
+              className="absolute top-4 right-4 text-[#86868B] hover:text-[#1D1D1F] p-1 rounded-full hover:bg-black/[0.05]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-lg font-extrabold text-[#1D1D1F] mb-1 tracking-tight">
+              {t("leadModalTitle")}
+            </h3>
+            <p className="text-xs text-[#86868B] mb-4">
+              Estimated: ₹{maturityValue.toLocaleString("en-IN")}
+            </p>
+
+            {leadSubmitted ? (
+              <div className="py-6 text-center space-y-2">
+                <CheckCircle2 className="w-10 h-10 text-[#34C759] mx-auto" />
+                <p className="text-xs font-bold text-[#1D1D1F]">
+                  {t("leadSuccess")}
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleLeadSubmit} className="space-y-3.5">
+                <div>
+                  <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">
+                    {t("leadNameLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Rahul Sharma"
+                    value={leadName}
+                    onChange={(e) => setLeadName(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">
+                    {t("leadPhoneLabel")}
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 98765 43210"
+                    value={leadPhone}
+                    onChange={(e) => setLeadPhone(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={leadSubmitting}
+                  className="w-full py-2.5 rounded-full text-xs font-bold bg-gradient-to-b from-[#0077ED] to-[#0071E3] hover:from-[#0082FB] hover:to-[#0077ED] text-white shadow-apple-btn transition-all disabled:opacity-50 mt-2 active:scale-[0.98]"
+                >
+                  {leadSubmitting ? "Submitting..." : t("submitLeadBtn")}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
