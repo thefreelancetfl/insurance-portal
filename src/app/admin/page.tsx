@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Users, 
@@ -15,29 +15,43 @@ import {
   Plus, 
   ShieldAlert, 
   Check, 
-  AlertCircle 
+  AlertCircle,
+  TrendingUp,
+  Award,
+  Phone,
+  MessageCircle,
+  UserCheck,
+  Search,
+  Filter,
+  DollarSign
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
 
 export default function AdminPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"AGENTS" | "EXCEL" | "APIS" | "LEADS">("AGENTS");
+  const [activeTab, setActiveTab] = useState<"AGENTS" | "SALES" | "LEADS" | "EXCEL" | "APIS">("SALES");
 
   // Tab 1: Agents
   const [agents, setAgents] = useState<any[]>([]);
   const [agentsLoading, setAgentsLoading] = useState(false);
 
-  // Tab 2: Plans & Excel
+  // Tab 2: Sales & Tab 3: Leads
+  const [leads, setLeads] = useState<any[]>([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
+  const [leadFilter, setLeadFilter] = useState<"ALL" | "UNASSIGNED" | "CONTACTED" | "CLOSED">("ALL");
+  const [assigningLeadId, setAssigningLeadId] = useState<string | null>(null);
+
+  // Tab 4: Plans & Excel
   const [plans, setPlans] = useState<any[]>([]);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
 
-  // Tab 3: API Connectors
+  // Tab 5: API Connectors
   const [connectors, setConnectors] = useState<any[]>([]);
   const [newCompany, setNewCompany] = useState("");
   const [newCategory, setNewCategory] = useState("CAR");
@@ -46,9 +60,6 @@ export default function AdminPage() {
   const [newBonusComm, setNewBonusComm] = useState("3");
   const [newClaimRatio, setNewClaimRatio] = useState("98.5");
   const [addingConn, setAddingConn] = useState(false);
-
-  // Tab 4: Leads
-  const [leads, setLeads] = useState<any[]>([]);
 
   // RBAC Access Check
   useEffect(() => {
@@ -61,7 +72,7 @@ export default function AdminPage() {
     }
   }, [user, userLoading, router]);
 
-  // Load Tab 1: Agents
+  // Load Agents
   const loadAgents = async () => {
     setAgentsLoading(true);
     try {
@@ -93,7 +104,71 @@ export default function AdminPage() {
     }
   };
 
-  // Load Tab 2: Plans
+  // Load Leads & Sales
+  const loadLeads = async () => {
+    setLeadsLoading(true);
+    try {
+      const res = await fetch("/api/leads");
+      const data = await res.json();
+      if (res.ok) setLeads(data.leads || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLeadsLoading(false);
+    }
+  };
+
+  // Assign Agent to Customer Lead
+  const handleAssignAgent = async (leadId: string, agentId: string) => {
+    setAssigningLeadId(leadId);
+    try {
+      const res = await fetch("/api/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lead_id: leadId, agent_id: agentId || null }),
+      });
+      if (res.ok) {
+        const selectedAgent = agents.find((a) => a.id === agentId);
+        setLeads((prev) =>
+          prev.map((l) =>
+            l.id === leadId
+              ? {
+                  ...l,
+                  agent_id: agentId || null,
+                  agent_name: selectedAgent ? selectedAgent.name : null,
+                  agent_email: selectedAgent ? selectedAgent.email : null,
+                  agent_phone: selectedAgent ? selectedAgent.phone : null,
+                }
+              : l
+          )
+        );
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setAssigningLeadId(null);
+    }
+  };
+
+  // Update Lead Status (e.g. mark CLOSED / Sold)
+  const handleUpdateLeadStatus = async (leadId: string, status: string) => {
+    try {
+      const res = await fetch("/api/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lead_id: leadId, status }),
+      });
+      if (res.ok) {
+        setLeads((prev) =>
+          prev.map((l) => (l.id === leadId ? { ...l, status } : l))
+        );
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // Load Plans
   const loadPlans = async () => {
     try {
       const res = await fetch("/api/admin/upload-excel");
@@ -147,12 +222,11 @@ export default function AdminPage() {
     }
   };
 
-  // Download Sample Template
   const handleDownloadTemplate = () => {
     window.open("/api/admin/upload-excel?action=template", "_blank");
   };
 
-  // Load Tab 3: Connectors
+  // Load Connectors
   const loadConnectors = async () => {
     try {
       const res = await fetch("/api/admin/api-connectors");
@@ -193,7 +267,6 @@ export default function AdminPage() {
     }
   };
 
-  // Toggle Connector Active
   const toggleConnectorActive = async (id: string, currentStatus: boolean) => {
     try {
       const res = await fetch("/api/admin/api-connectors", {
@@ -211,7 +284,6 @@ export default function AdminPage() {
     }
   };
 
-  // Delete Connector
   const deleteConnector = async (id: string) => {
     if (!confirm("Delete this connector?")) return;
     try {
@@ -226,31 +298,83 @@ export default function AdminPage() {
     }
   };
 
-  // Load Tab 4: Leads
-  const loadLeads = async () => {
-    try {
-      const res = await fetch("/api/leads");
-      const data = await res.json();
-      if (res.ok) setLeads(data.leads || []);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   // Initial load
   useEffect(() => {
     if (user?.role === "SUPER_ADMIN") {
-      if (activeTab === "AGENTS") loadAgents();
+      loadAgents();
+      loadLeads();
       if (activeTab === "EXCEL") loadPlans();
       if (activeTab === "APIS") loadConnectors();
-      if (activeTab === "LEADS") loadLeads();
     }
   }, [user, activeTab]);
+
+  // Approved Agents list for Assignment dropdown
+  const approvedAgents = useMemo(() => {
+    return agents.filter((a) => a.status === "APPROVED");
+  }, [agents]);
+
+  // Sales Analytics (Closed Deals & Agent Leaderboard)
+  const salesAnalytics = useMemo(() => {
+    const closedLeads = leads.filter((l) => l.status === "CLOSED");
+    let totalGrossPremium = 0;
+    let totalCommissionDisbursed = 0;
+
+    const agentMap: Record<string, {
+      name: string;
+      email: string;
+      phone: string;
+      closedCount: number;
+      totalPremium: number;
+      totalCommission: number;
+    }> = {};
+
+    closedLeads.forEach((l) => {
+      const prem = Number(l.premium_amount) || 0;
+      const comm = Number(l.estimated_commission) || 0;
+      totalGrossPremium += prem;
+      totalCommissionDisbursed += comm;
+
+      const agentKey = l.agent_id || "direct_unassigned";
+      const agentDisplayName = l.agent_name || (l.agent_id ? "Direct Portal Sale" : "Direct Portal Sale");
+
+      if (!agentMap[agentKey]) {
+        agentMap[agentKey] = {
+          name: agentDisplayName,
+          email: l.agent_email || "portal@in",
+          phone: l.agent_phone || "—",
+          closedCount: 0,
+          totalPremium: 0,
+          totalCommission: 0,
+        };
+      }
+      agentMap[agentKey].closedCount += 1;
+      agentMap[agentKey].totalPremium += prem;
+      agentMap[agentKey].totalCommission += comm;
+    });
+
+    const leaderboard = Object.values(agentMap).sort((a, b) => b.totalPremium - a.totalPremium);
+
+    return {
+      closedLeads,
+      totalSold: closedLeads.length,
+      totalGrossPremium,
+      totalCommissionDisbursed,
+      leaderboard,
+    };
+  }, [leads]);
+
+  // Filtered Leads
+  const filteredLeads = useMemo(() => {
+    if (leadFilter === "UNASSIGNED") return leads.filter((l) => !l.agent_id && l.status !== "CLOSED");
+    if (leadFilter === "CONTACTED") return leads.filter((l) => l.status === "CONTACTED");
+    if (leadFilter === "CLOSED") return leads.filter((l) => l.status === "CLOSED");
+    return leads;
+  }, [leads, leadFilter]);
 
   if (userLoading || user?.role !== "SUPER_ADMIN") {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#FF9500] border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[#0071E3] border-t-transparent animate-spin" />
       </div>
     );
   }
@@ -261,15 +385,42 @@ export default function AdminPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FF9500]/15 text-[#D97706] border border-[#FF9500]/30 uppercase tracking-wider">
-            Super Administrator
+            Super Administrator Control
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight mt-1">
-            Platform Administration
+            Platform Command Center
           </h1>
+          <p className="text-xs text-[#86868B] mt-0.5">
+            Real-time agent sales monitoring, customer assignment, and tariff control
+          </p>
         </div>
 
-        {/* macOS Segmented Settings Switcher */}
-        <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full border border-black/[0.04] backdrop-blur-md overflow-x-auto">
+        {/* macOS Segmented Switcher */}
+        <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full border border-black/[0.04] backdrop-blur-md overflow-x-auto self-start sm:self-auto">
+          <button
+            onClick={() => setActiveTab("SALES")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === "SALES"
+                ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                : "text-[#86868B] hover:text-[#1D1D1F]"
+            }`}
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-[#34C759]" />
+            <span>Sales & Commissions</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("LEADS")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+              activeTab === "LEADS"
+                ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                : "text-[#86868B] hover:text-[#1D1D1F]"
+            }`}
+          >
+            <UserCheck className="w-3.5 h-3.5 text-[#0071E3]" />
+            <span>Assign Customers ({leads.filter(l => !l.agent_id && l.status !== "CLOSED").length})</span>
+          </button>
+
           <button
             onClick={() => setActiveTab("AGENTS")}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
@@ -279,7 +430,7 @@ export default function AdminPage() {
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>{t("tabAgents")}</span>
+            <span>Agents ({agents.length})</span>
           </button>
 
           <button
@@ -291,7 +442,7 @@ export default function AdminPage() {
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>{t("tabExcel")}</span>
+            <span>Tariff Plans</span>
           </button>
 
           <button
@@ -303,30 +454,327 @@ export default function AdminPage() {
             }`}
           >
             <PlugZap className="w-3.5 h-3.5" />
-            <span>{t("tabApis")}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("LEADS")}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === "LEADS"
-                ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                : "text-[#86868B] hover:text-[#1D1D1F]"
-            }`}
-          >
-            <ListOrdered className="w-3.5 h-3.5" />
-            <span>{t("tabLeads")}</span>
+            <span>Gateways</span>
           </button>
         </div>
       </div>
 
-      {/* TAB 1: AGENT APPROVALS */}
+      {/* TAB: SALES & COMMISSIONS (किसने क्या सेल की) */}
+      {activeTab === "SALES" && (
+        <div className="space-y-6 animate-in fade-in">
+          {/* Executive KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Policies Closed</span>
+              <div className="text-2xl font-black text-[#1D1D1F] flex items-center gap-2">
+                <span>{salesAnalytics.totalSold}</span>
+                <span className="text-xs font-bold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">Active</span>
+              </div>
+              <p className="text-[11px] text-[#86868B]">Total verified customer conversions</p>
+            </div>
+
+            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Total Gross Premium</span>
+              <div className="text-2xl font-black text-[#0071E3]">
+                ₹{salesAnalytics.totalGrossPremium.toLocaleString("en-IN")}
+              </div>
+              <p className="text-[11px] text-[#86868B]">Total policy business volume</p>
+            </div>
+
+            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Agent Commissions</span>
+              <div className="text-2xl font-black text-[#248A3D]">
+                ₹{salesAnalytics.totalCommissionDisbursed.toLocaleString("en-IN")}
+              </div>
+              <p className="text-[11px] text-[#86868B]">Disbursed to verified advisors</p>
+            </div>
+
+            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Conversion Rate</span>
+              <div className="text-2xl font-black text-[#AF52DE]">
+                {leads.length > 0 ? Math.round((salesAnalytics.totalSold / leads.length) * 100) : 0}%
+              </div>
+              <p className="text-[11px] text-[#86868B]">Inquiry to policy conversion</p>
+            </div>
+          </div>
+
+          {/* Agent Sales Leaderboard */}
+          <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
+            <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
+              <div>
+                <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
+                  <Award className="w-4 h-4 text-[#FF9500]" />
+                  <span>Agent Sales Performance Leaderboard</span>
+                </h2>
+                <p className="text-xs text-[#86868B]">Direct revenue contribution and policy count per registered partner</p>
+              </div>
+            </div>
+
+            {salesAnalytics.leaderboard.length === 0 ? (
+              <div className="py-8 text-center text-xs text-[#86868B]">No closed sales logged yet.</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {salesAnalytics.leaderboard.map((ag, idx) => (
+                  <div key={idx} className="p-4 rounded-3xl bg-white/70 border border-black/[0.06] shadow-apple-card space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0071E3] to-[#AF52DE] text-white flex items-center justify-center font-extrabold text-xs">
+                          {ag.name.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-extrabold text-[#1D1D1F]">{ag.name}</h4>
+                          <span className="text-[10px] text-[#86868B] block">{ag.email}</span>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-[#FF9500]">#{idx + 1}</span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-black/[0.04] text-center">
+                      <div>
+                        <span className="block text-[10px] text-[#86868B]">Policies</span>
+                        <span className="text-xs font-extrabold text-[#1D1D1F]">{ag.closedCount}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-[#86868B]">Revenue</span>
+                        <span className="text-xs font-extrabold text-[#0071E3]">₹{(ag.totalPremium / 1000).toFixed(1)}k</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] text-[#86868B]">Payout</span>
+                        <span className="text-xs font-extrabold text-[#248A3D]">₹{(ag.totalCommission / 1000).toFixed(1)}k</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sales Transaction Ledger */}
+          <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
+            <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
+              <div>
+                <h2 className="text-base font-extrabold text-[#1D1D1F]">Verified Policies Sold (Audit Log)</h2>
+                <p className="text-xs text-[#86868B]">Customer policies, assigned selling agents, and commission breakdown</p>
+              </div>
+              <button
+                onClick={loadLeads}
+                className="px-3.5 py-1 rounded-full text-xs font-bold bg-black/[0.04] hover:bg-black/[0.08] text-[#1D1D1F] transition-all"
+              >
+                Refresh
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
+                    <th className="py-2.5 px-3">Customer</th>
+                    <th className="py-2.5 px-3">Plan & Category</th>
+                    <th className="py-2.5 px-3">Sold By (Agent)</th>
+                    <th className="py-2.5 px-3">Gross Premium</th>
+                    <th className="py-2.5 px-3">Agent Payout</th>
+                    <th className="py-2.5 px-3">Issue Date</th>
+                    <th className="py-2.5 px-3">Next Renewal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.04]">
+                  {salesAnalytics.closedLeads.map((l) => (
+                    <tr key={l.id} className="hover:bg-black/[0.02] transition-colors">
+                      <td className="py-3 px-3">
+                        <span className="font-extrabold text-[#1D1D1F] block">{l.customer_name}</span>
+                        <span className="text-[11px] text-[#86868B]">{l.customer_phone}</span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className="font-semibold text-[#1D1D1F] block">{l.selected_plan_name}</span>
+                        <span className="text-[10px] text-[#0071E3] font-bold">{l.category}</span>
+                      </td>
+                      <td className="py-3 px-3">
+                        {l.agent_name ? (
+                          <div>
+                            <span className="inline-flex items-center gap-1 font-bold text-[#1D1D1F] text-xs">
+                              <UserCheck className="w-3.5 h-3.5 text-[#34C759]" />
+                              {l.agent_name}
+                            </span>
+                            <span className="text-[10px] text-[#86868B] block">{l.agent_email}</span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-[#86868B] italic">Direct Portal Sale</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 font-black text-[#1D1D1F]">
+                        ₹{Number(l.premium_amount).toLocaleString("en-IN")}
+                      </td>
+                      <td className="py-3 px-3 font-black text-[#248A3D]">
+                        ₹{Number(l.estimated_commission).toLocaleString("en-IN")}
+                      </td>
+                      <td className="py-3 px-3 text-[#1D1D1F] font-medium">
+                        {l.policy_start_date || l.created_at?.split("T")[0]}
+                      </td>
+                      <td className="py-3 px-3 text-[#FF9500] font-semibold">
+                        {l.renewal_due_date || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: ASSIGN CUSTOMERS & LEADS (कस्टमर असाइनमेंट) */}
+      {activeTab === "LEADS" && (
+        <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top animate-in fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/[0.05]">
+            <div>
+              <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-[#0071E3]" />
+                <span>Customer Pipeline & Agent Assignment</span>
+              </h2>
+              <p className="text-xs text-[#86868B]">
+                Assign incoming customer inquiries to verified agents with 1 click
+              </p>
+            </div>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full text-xs self-start sm:self-auto">
+              {(["ALL", "UNASSIGNED", "CONTACTED", "CLOSED"] as const).map((filter) => (
+                <button
+                  key={filter}
+                  onClick={() => setLeadFilter(filter)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                    leadFilter === filter
+                      ? "bg-white text-[#1D1D1F] shadow-xs"
+                      : "text-[#86868B] hover:text-[#1D1D1F]"
+                  }`}
+                >
+                  {filter === "UNASSIGNED" ? "Unassigned" : filter}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {leadsLoading ? (
+            <div className="py-12 text-center text-xs text-[#86868B]">Loading leads...</div>
+          ) : filteredLeads.length === 0 ? (
+            <div className="py-12 text-center text-xs text-[#86868B]">No customer inquiries match this filter.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
+                    <th className="py-2.5 px-3">Customer Contact</th>
+                    <th className="py-2.5 px-3">Plan Inquiry</th>
+                    <th className="py-2.5 px-3">Premium</th>
+                    <th className="py-2.5 px-3">Assigned Partner</th>
+                    <th className="py-2.5 px-3">Status Stage</th>
+                    <th className="py-2.5 px-3 text-right">Quick Contact</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/[0.04]">
+                  {filteredLeads.map((l) => (
+                    <tr key={l.id} className="hover:bg-black/[0.02] transition-colors">
+                      <td className="py-3 px-3">
+                        <span className="font-extrabold text-[#1D1D1F] block">{l.customer_name}</span>
+                        <span className="text-[11px] text-[#86868B]">{l.customer_phone}</span>
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <span className="font-medium text-[#1D1D1F] block">{l.selected_plan_name}</span>
+                        <span className="text-[10px] text-[#0071E3] font-bold">{l.category}</span>
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <span className="font-black text-[#1D1D1F] block">
+                          ₹{Number(l.premium_amount).toLocaleString("en-IN")}
+                        </span>
+                        <span className="text-[10px] text-[#248A3D] font-bold">
+                          Est. Comm: ₹{Number(l.estimated_commission).toLocaleString("en-IN")}
+                        </span>
+                      </td>
+
+                      {/* 1-Click Agent Assignment Dropdown */}
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={l.agent_id || ""}
+                            disabled={assigningLeadId === l.id}
+                            onChange={(e) => handleAssignAgent(l.id, e.target.value)}
+                            className={`text-xs rounded-xl px-2.5 py-1.5 border font-semibold transition-all ${
+                              l.agent_id
+                                ? "bg-[#34C759]/10 text-[#248A3D] border-[#34C759]/30"
+                                : "bg-[#FF9500]/10 text-[#D97706] border-[#FF9500]/30 animate-pulse"
+                            }`}
+                          >
+                            <option value="">⚠️ Unassigned (Select Agent)</option>
+                            {approvedAgents.map((ag) => (
+                              <option key={ag.id} value={ag.id}>
+                                👤 {ag.name} ({ag.city})
+                              </option>
+                            ))}
+                          </select>
+                          {assigningLeadId === l.id && (
+                            <span className="text-[10px] text-[#0071E3] animate-spin">⏳</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Status Stage Toggle */}
+                      <td className="py-3 px-3">
+                        <select
+                          value={l.status}
+                          onChange={(e) => handleUpdateLeadStatus(l.id, e.target.value)}
+                          className={`text-[11px] font-bold rounded-full px-2.5 py-1 border transition-all ${
+                            l.status === "CLOSED"
+                              ? "bg-[#34C759]/15 text-[#248A3D] border-[#34C759]/30"
+                              : l.status === "CONTACTED"
+                              ? "bg-[#0071E3]/15 text-[#0071E3] border-[#0071E3]/30"
+                              : "bg-[#FF9500]/15 text-[#D97706] border-[#FF9500]/30"
+                          }`}
+                        >
+                          <option value="NEW">NEW (Inquiry)</option>
+                          <option value="CONTACTED">CONTACTED (Follow-up)</option>
+                          <option value="CLOSED">CLOSED (Sold)</option>
+                        </select>
+                      </td>
+
+                      {/* Quick Contact Actions */}
+                      <td className="py-3 px-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <a
+                            href={`https://wa.me/${l.customer_phone.replace(/\D/g, "")}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-1.5 rounded-full bg-[#34C759]/10 text-[#34C759] hover:bg-[#34C759]/20 transition-colors"
+                            title="WhatsApp Customer"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                          </a>
+                          <a
+                            href={`tel:${l.customer_phone}`}
+                            className="p-1.5 rounded-full bg-[#0071E3]/10 text-[#0071E3] hover:bg-[#0071E3]/20 transition-colors"
+                            title="Call Customer"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB: AGENT ROSTER */}
       {activeTab === "AGENTS" && (
-        <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
+        <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top animate-in fade-in">
           <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
             <div>
               <h2 className="text-base font-extrabold text-[#1D1D1F]">Partner Verification Roster</h2>
-              <p className="text-xs text-[#86868B]">Approve or revoke internal access for registered partners</p>
+              <p className="text-xs text-[#86868B]">Approve, reject, or inspect registered advisor credentials</p>
             </div>
             <button
               onClick={loadAgents}
@@ -414,9 +862,9 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 2: EXCEL BULK UPLOAD & PLAN MANAGER */}
+      {/* TAB: EXCEL TARIFF & PLANS */}
       {activeTab === "EXCEL" && (
-        <div className="space-y-6">
+        <div className="space-y-6 animate-in fade-in">
           <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/[0.05]">
               <div>
@@ -459,7 +907,7 @@ export default function AdminPage() {
             </form>
           </div>
 
-          {/* Current Plans Table */}
+          {/* Catalog Plans Table */}
           <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
             <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
               <h3 className="text-base font-extrabold text-[#1D1D1F]">Catalog Plans ({plans.length})</h3>
@@ -518,9 +966,9 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 3: COMPANY API CONNECTORS */}
+      {/* TAB: API CONNECTORS */}
       {activeTab === "APIS" && (
-        <div className="space-y-6">
+        <div className="space-y-6 animate-in fade-in">
           <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
             <h2 className="text-base font-extrabold text-[#1D1D1F] pb-2 border-b border-black/[0.05]">
               Register Insurer API Gateway
@@ -588,6 +1036,17 @@ export default function AdminPage() {
                 />
               </div>
 
+              <div>
+                <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">Claim Settlement Ratio (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={newClaimRatio}
+                  onChange={(e) => setNewClaimRatio(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70"
+                />
+              </div>
+
               <div className="flex items-end">
                 <button
                   type="submit"
@@ -644,67 +1103,6 @@ export default function AdminPage() {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: LEADS & RENEWALS */}
-      {activeTab === "LEADS" && (
-        <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
-          <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
-            <div>
-              <h2 className="text-base font-extrabold text-[#1D1D1F]">Pipeline & Renewal Management</h2>
-              <p className="text-xs text-[#86868B]">Customer inquiries, policies, and automatic renewal dates</p>
-            </div>
-            <button
-              onClick={loadLeads}
-              className="px-3.5 py-1 rounded-full text-xs font-bold bg-black/[0.04] hover:bg-black/[0.08] text-[#1D1D1F]"
-            >
-              Refresh
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
-                  <th className="py-2.5 px-3">Customer</th>
-                  <th className="py-2.5 px-3">Plan / Category</th>
-                  <th className="py-2.5 px-3">Premium</th>
-                  <th className="py-2.5 px-3">Commission</th>
-                  <th className="py-2.5 px-3">Renewal Date</th>
-                  <th className="py-2.5 px-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-black/[0.04]">
-                {leads.map((l) => (
-                  <tr key={l.id} className="hover:bg-black/[0.02]">
-                    <td className="py-3 px-3">
-                      <span className="font-extrabold text-[#1D1D1F] block">{l.customer_name}</span>
-                      <span className="text-[11px] text-[#86868B]">{l.customer_phone}</span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="font-medium text-[#1D1D1F] block">{l.selected_plan_name}</span>
-                      <span className="text-[10px] text-[#0071E3] font-bold">{l.category}</span>
-                    </td>
-                    <td className="py-3 px-3 font-black text-[#1D1D1F]">₹{l.premium_amount?.toLocaleString("en-IN")}</td>
-                    <td className="py-3 px-3 font-black text-[#248A3D]">₹{l.estimated_commission?.toLocaleString("en-IN")}</td>
-                    <td className="py-3 px-3 text-[#1D1D1F] font-semibold">{l.renewal_due_date || "—"}</td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          l.status === "CLOSED"
-                            ? "bg-[#34C759]/15 text-[#248A3D] border border-[#34C759]/30"
-                            : "bg-[#0071E3]/15 text-[#0071E3] border border-[#0071E3]/30"
-                        }`}
-                      >
-                        {l.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         </div>
       )}
