@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shield, User, Mail, Phone, MapPin, Lock, ArrowRight, AlertCircle } from "lucide-react";
+import { Shield, User, Mail, Phone, MapPin, Lock, ArrowRight, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
 
@@ -17,6 +17,8 @@ export default function SignupPage() {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -24,6 +26,16 @@ export default function SignupPage() {
     e.preventDefault();
     if (!name || !email || !phone || !city || !password) {
       setError("Please fill all required fields");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
       return;
     }
 
@@ -154,11 +166,36 @@ export default function SignupPage() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#86868B] absolute left-3.5 top-3" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-2.5 text-[#86868B] hover:text-[#1D1D1F] transition-colors p-0.5"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-[#1D1D1F] block mb-1">
+                {lang === "hi" ? "पासवर्ड की पुष्टि करें" : "Confirm Password"}
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#86868B] absolute left-3.5 top-3" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3]"
                 />
               </div>

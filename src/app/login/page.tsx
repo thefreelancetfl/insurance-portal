@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shield, Lock, Mail, ArrowRight, Zap, CheckCircle2, AlertCircle } from "lucide-react";
+import { Shield, Lock, Mail, ArrowRight, Zap, CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
 
@@ -14,6 +14,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showDemoHelper, setShowDemoHelper] = useState(true);
@@ -109,6 +110,7 @@ export default function LoginPage() {
               >
                 <span className="block text-[11px] font-bold text-[#FF9500]">👑 Admin</span>
                 <span className="text-[10px] text-[#86868B] truncate block">admin@portal.in</span>
+                <span className="text-[9px] font-mono text-[#0071E3] block mt-0.5">Admin@123</span>
               </button>
 
               <button
@@ -118,6 +120,7 @@ export default function LoginPage() {
               >
                 <span className="block text-[11px] font-bold text-[#34C759]">✅ Approved</span>
                 <span className="text-[10px] text-[#86868B] truncate block">agent@portal.in</span>
+                <span className="text-[9px] font-mono text-[#0071E3] block mt-0.5">Agent@123</span>
               </button>
 
               <button
@@ -127,6 +130,7 @@ export default function LoginPage() {
               >
                 <span className="block text-[11px] font-bold text-[#86868B]">⏳ Pending</span>
                 <span className="text-[10px] text-[#86868B] truncate block">newagent@portal.in</span>
+                <span className="text-[9px] font-mono text-[#0071E3] block mt-0.5">Agent@123</span>
               </button>
             </div>
           )}
@@ -172,13 +176,21 @@ export default function LoginPage() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-[#86868B] absolute left-3.5 top-3" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3] transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3] transition-all"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-2.5 text-[#86868B] hover:text-[#1D1D1F] transition-colors p-0.5"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { 
   Car, 
   Bike, 
-  HeartHandshake, 
-  Activity, 
-  TrendingUp, 
-  PieChart, 
+  Shield, 
+  HeartPulse, 
+  PiggyBank, 
+  LineChart, 
   CheckCircle2, 
+  TrendingUp, 
   ShieldCheck, 
   Sparkles, 
   ArrowRight, 
@@ -44,33 +45,84 @@ export default function HomePage() {
   const [showLeadModal, setShowLeadModal] = useState<boolean>(false);
   const [leadName, setLeadName] = useState<string>("");
   const [leadPhone, setLeadPhone] = useState<string>("");
+  const [leadCategory, setLeadCategory] = useState<string>("SAVINGS");
   const [leadSubmitting, setLeadSubmitting] = useState<boolean>(false);
   const [leadSubmitted, setLeadSubmitted] = useState<boolean>(false);
 
-  // Live Calculations
-  let totalInvested = 0;
-  let estimatedGain = 0;
+  // Quick categories
+  const categories = [
+    {
+      id: "SAVINGS",
+      name: t("catSavings"),
+      icon: PiggyBank,
+      gradient: "from-[#34C759]/20 to-[#30D158]/5",
+      border: "border-[#34C759]/30",
+      iconColor: "text-[#34C759]",
+    },
+    {
+      id: "TERM",
+      name: t("catTerm"),
+      icon: Shield,
+      gradient: "from-[#0071E3]/20 to-[#0A84FF]/5",
+      border: "border-[#0071E3]/30",
+      iconColor: "text-[#0071E3]",
+    },
+    {
+      id: "HEALTH",
+      name: t("catHealth"),
+      icon: HeartPulse,
+      gradient: "from-[#FF2D55]/20 to-[#FF375F]/5",
+      border: "border-[#FF2D55]/30",
+      iconColor: "text-[#FF2D55]",
+    },
+    {
+      id: "CAR",
+      name: t("catCar"),
+      icon: Car,
+      gradient: "from-[#FF9500]/20 to-[#FF9F0A]/5",
+      border: "border-[#FF9500]/30",
+      iconColor: "text-[#FF9500]",
+    },
+    {
+      id: "BIKE",
+      name: t("catBike"),
+      icon: Bike,
+      gradient: "from-[#AF52DE]/20 to-[#BF5AF2]/5",
+      border: "border-[#AF52DE]/30",
+      iconColor: "text-[#AF52DE]",
+    },
+    {
+      id: "MUTUAL_FUND",
+      name: t("catMutualFund"),
+      icon: LineChart,
+      gradient: "from-[#5856D6]/20 to-[#5E5CE6]/5",
+      border: "border-[#5856D6]/30",
+      iconColor: "text-[#5856D6]",
+    },
+  ];
+
+  // Mathematical Calculation
+  const totalInvested = depositAmount * tenureYears;
   let maturityValue = 0;
+  let estimatedProfit = 0;
 
   if (calcTab === "SAVINGS") {
-    totalInvested = depositAmount * tenureYears;
     const r = interestRate / 100;
-    const factor = Math.pow(1 + r, tenureYears);
-    maturityValue = Math.round(depositAmount * ((factor - 1) / r) * (1 + r));
-    estimatedGain = maturityValue - totalInvested;
+    maturityValue = Math.round(depositAmount * (((Math.pow(1 + r, tenureYears) - 1) / r) * (1 + r)));
+    estimatedProfit = maturityValue - totalInvested;
   } else if (calcTab === "TERM") {
-    totalInvested = depositAmount * tenureYears;
-    maturityValue = Math.max(10000000, depositAmount * 150);
-    estimatedGain = maturityValue - totalInvested;
+    maturityValue = 10000000; // Standard 1 Crore cover
+    estimatedProfit = 0;
   } else {
-    totalInvested = depositAmount;
-    maturityValue = depositAmount * 65;
-    estimatedGain = maturityValue;
+    maturityValue = Math.round(depositAmount * 65); // IDV Cover
+    estimatedProfit = 0;
   }
 
+  // Handle Free Consultation submit
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!leadName || !leadPhone) return;
+
     setLeadSubmitting(true);
     try {
       const res = await fetch("/api/leads", {
@@ -79,78 +131,28 @@ export default function HomePage() {
         body: JSON.stringify({
           customer_name: leadName,
           customer_phone: leadPhone,
-          category: calcTab === "SAVINGS" ? "SAVINGS" : calcTab === "TERM" ? "TERM" : "CAR",
+          category: leadCategory || calcTab,
           selected_plan_name: `Public Calculator Quote (${calcTab})`,
           premium_amount: depositAmount,
-          status: "NEW",
+          estimated_commission: 0,
         }),
       });
+
       if (res.ok) {
         setLeadSubmitted(true);
         setTimeout(() => {
-          setShowLeadModal(false);
           setLeadSubmitted(false);
+          setShowLeadModal(false);
           setLeadName("");
           setLeadPhone("");
-        }, 2200);
+        }, 1800);
       }
     } catch (err) {
-      console.error(err);
+      console.error("Lead submission error:", err);
     } finally {
       setLeadSubmitting(false);
     }
   };
-
-  const categories = [
-    { 
-      id: "SAVINGS", 
-      name: t("catSavings"), 
-      icon: TrendingUp, 
-      gradient: "from-[#34C759]/15 to-[#30B0C7]/15",
-      iconColor: "text-[#34C759]",
-      border: "border-[#34C759]/30"
-    },
-    { 
-      id: "TERM", 
-      name: t("catTerm"), 
-      icon: HeartHandshake, 
-      gradient: "from-[#0071E3]/15 to-[#5856D6]/15",
-      iconColor: "text-[#0071E3]",
-      border: "border-[#0071E3]/30"
-    },
-    { 
-      id: "HEALTH", 
-      name: t("catHealth"), 
-      icon: Activity, 
-      gradient: "from-[#FF2D55]/15 to-[#FF375F]/15",
-      iconColor: "text-[#FF2D55]",
-      border: "border-[#FF2D55]/30"
-    },
-    { 
-      id: "CAR", 
-      name: t("catCar"), 
-      icon: Car, 
-      gradient: "from-[#5856D6]/15 to-[#0071E3]/15",
-      iconColor: "text-[#5856D6]",
-      border: "border-[#5856D6]/30"
-    },
-    { 
-      id: "BIKE", 
-      name: t("catBike"), 
-      icon: Bike, 
-      gradient: "from-[#FF9500]/15 to-[#FFCC00]/15",
-      iconColor: "text-[#FF9500]",
-      border: "border-[#FF9500]/30"
-    },
-    { 
-      id: "MUTUAL_FUND", 
-      name: t("catMutualFund"), 
-      icon: PieChart, 
-      gradient: "from-[#AF52DE]/15 to-[#5856D6]/15",
-      iconColor: "text-[#AF52DE]",
-      border: "border-[#AF52DE]/30"
-    },
-  ];
 
   const destinationAfterLogin = user
     ? user.role === "SUPER_ADMIN"
@@ -194,11 +196,10 @@ export default function HomePage() {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-[#0071E3]/12 via-[#AF52DE]/10 to-transparent blur-3xl pointer-events-none rounded-full" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full apple-glass shadow-apple-card text-xs font-semibold text-[#1D1D1F] border border-white/80">
+          {/* Zero Cost Pill */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-black/[0.06] shadow-apple-card text-xs font-semibold text-[#1D1D1F] backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-[#34C759] animate-pulse" />
-            <span className="text-[#0071E3] font-bold">100% Free Platform</span>
-            <span className="text-[#86868B]">•</span>
-            <span className="text-[#86868B]">Zero Cost Portal</span>
+            <span>{t("zeroCostBanner")}</span>
           </div>
 
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold text-[#1D1D1F] tracking-[-0.03em] max-w-4xl mx-auto leading-[1.08]">
@@ -272,13 +273,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Category Pills (macOS Frosted App Tiles) */}
+      {/* Category Pills */}
       <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
             {t("categories")}
           </h2>
-          <p className="text-xs text-[#86868B] mt-1">Explore verified insurance segments</p>
+          <p className="text-xs text-[#86868B] mt-1">
+            {lang === "hi" ? "सत्यापित बीमा श्रेणियों को एक्सप्लोर करें" : "Explore verified insurance segments"}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -302,7 +305,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Smart Interactive Calculator (macOS Glassmorphic Pane) */}
+      {/* Smart Interactive Calculator */}
       <section id="calculators" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
         <div className="apple-glass-card rounded-4xl shadow-apple-float border border-white/90 overflow-hidden specular-top">
           {/* Header & Mac Segmented Switcher */}
@@ -310,7 +313,7 @@ export default function HomePage() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0071E3] mb-1">
                 <Zap className="w-3.5 h-3.5" />
-                <span>Interactive Estimator</span>
+                <span>{lang === "hi" ? "इंटरैक्टिव कैलकुलेटर" : "Interactive Estimator"}</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
                 {t("calcTitle")}
@@ -433,62 +436,66 @@ export default function HomePage() {
               <div className="pt-2 grid grid-cols-2 gap-2.5 text-xs text-[#86868B]">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
-                  <span>100% Tax Free Maturity</span>
+                  <span>{t("bulletTaxFree")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
-                  <span>99%+ Claim Ratio</span>
+                  <span>{t("bulletClaimRatio")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
-                  <span>Instant Digital Delivery</span>
+                  <span>{t("bulletDigitalDelivery")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
-                  <span>Zero Advisory Fees</span>
+                  <span>{t("bulletZeroFees")}</span>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-3xl apple-glass-dark p-6 sm:p-7 text-white flex flex-col justify-between shadow-apple-pop specular-top relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-44 h-44 bg-[#0071E3]/25 blur-2xl rounded-full pointer-events-none" />
+            {/* Output Tile */}
+            <div className="lg:col-span-5 bg-gradient-to-br from-[#1D1D1F] to-[#2C2C2E] text-white rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-apple-pop relative overflow-hidden group">
+              <div className="absolute -top-12 -right-12 w-44 h-44 bg-[#0071E3]/30 rounded-full blur-2xl group-hover:bg-[#0071E3]/40 transition-colors pointer-events-none" />
 
-              <div className="relative z-10 space-y-5">
-                <div>
-                  <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block">
-                    {t("maturityValue")}
-                  </span>
-                  <div className="text-3xl sm:text-4xl font-black text-[#34C759] mt-1 tracking-tight drop-shadow-sm">
-                    ₹{maturityValue.toLocaleString("en-IN")}
-                  </div>
+              <div className="space-y-4 relative z-10">
+                <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+                  {calcTab === "SAVINGS" ? t("maturityValue") : calcTab === "TERM" ? t("termSumAssured") : t("motorIdv")}
+                </span>
+                <div className="text-3xl sm:text-4xl font-black tracking-tight text-white flex items-baseline gap-1">
+                  <span className="text-xl sm:text-2xl font-bold text-[#0077ED]">₹</span>
+                  <span>{maturityValue.toLocaleString("en-IN")}</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+                <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/10 text-xs">
                   <div>
-                    <span className="text-[10px] text-white/50 block font-medium">
-                      {t("totalInvested")}
+                    <span className="text-slate-400 block font-medium">
+                      {calcTab === "SAVINGS" ? t("totalInvested") : lang === "hi" ? "वार्षिक प्रीमियम" : "Annual Premium"}
                     </span>
-                    <span className="text-sm font-bold text-white/90 mt-0.5 block">
-                      ₹{totalInvested.toLocaleString("en-IN")}
+                    <span className="text-white font-bold text-sm">
+                      ₹{depositAmount.toLocaleString("en-IN")}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-white/50 block font-medium">
-                      {t("estimatedGain")}
+                    <span className="text-slate-400 block font-medium">
+                      {calcTab === "SAVINGS"
+                        ? t("estimatedGain")
+                        : calcTab === "TERM"
+                        ? (lang === "hi" ? "80C कर छूट" : "Tax Benefit (80C)")
+                        : (lang === "hi" ? "कैशलेस गैरेज" : "Cashless Garages")}
                     </span>
-                    <span className="text-sm font-bold text-[#34C759] mt-0.5 block">
-                      +₹{estimatedGain.toLocaleString("en-IN")}
+                    <span className="text-[#34C759] font-black text-sm">
+                      {calcTab === "SAVINGS" ? `+₹${estimatedProfit.toLocaleString("en-IN")}` : "100% Tax Free"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="relative z-10 pt-6">
+              <div className="pt-6 relative z-10">
                 <button
                   onClick={() => setShowLeadModal(true)}
-                  className="w-full py-3 rounded-full text-xs font-bold bg-gradient-to-b from-[#34C759] to-[#28A745] hover:from-[#3CD062] hover:to-[#34C759] text-white shadow-apple-emerald-btn transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                  className="w-full py-3.5 rounded-full text-xs font-bold bg-gradient-to-b from-[#0077ED] to-[#0071E3] hover:from-[#0082FB] hover:to-[#0077ED] text-white shadow-apple-btn transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
                 >
-                  <PhoneCall className="w-4 h-4" />
+                  <PhoneCall className="w-3.5 h-3.5" />
                   <span>{t("getQuoteBtn")}</span>
                 </button>
               </div>
@@ -504,32 +511,32 @@ export default function HomePage() {
             <div className="w-10 h-10 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center border border-[#0071E3]/20">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h4 className="text-sm font-extrabold text-[#1D1D1F]">IRDAI Registered</h4>
-            <p className="text-[11px] text-[#86868B] leading-relaxed">Quotes directly from regulated insurers with verified settlement track record.</p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">{t("trustIrdaiTitle")}</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">{t("trustIrdaiDesc")}</p>
           </div>
 
           <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
             <div className="w-10 h-10 rounded-2xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center border border-[#34C759]/20">
               <Award className="w-5 h-5" />
             </div>
-            <h4 className="text-sm font-extrabold text-[#1D1D1F]">Zero Hidden Charges</h4>
-            <p className="text-[11px] text-[#86868B] leading-relaxed">100% transparent policy payouts and guaranteed maturity values.</p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">{t("trustChargesTitle")}</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">{t("trustChargesDesc")}</p>
           </div>
 
           <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
             <div className="w-10 h-10 rounded-2xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center border border-[#AF52DE]/20">
               <Clock className="w-5 h-5" />
             </div>
-            <h4 className="text-sm font-extrabold text-[#1D1D1F]">Instant Delivery</h4>
-            <p className="text-[11px] text-[#86868B] leading-relaxed">Paperless processing with immediate digital policy issuance via WhatsApp.</p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">{t("trustDeliveryTitle")}</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">{t("trustDeliveryDesc")}</p>
           </div>
 
           <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
             <div className="w-10 h-10 rounded-2xl bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center border border-[#FF9500]/20">
               <Headphones className="w-5 h-5" />
             </div>
-            <h4 className="text-sm font-extrabold text-[#1D1D1F]">Dedicated Advisor</h4>
-            <p className="text-[11px] text-[#86868B] leading-relaxed">Free claims assistance desk and priority support round the clock.</p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">{t("trustAdvisorTitle")}</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">{t("trustAdvisorDesc")}</p>
           </div>
         </div>
       </section>
@@ -540,7 +547,9 @@ export default function HomePage() {
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
             {lang === "hi" ? "अक्सर पूछे जाने वाले सवाल" : "Frequently Asked Questions"}
           </h2>
-          <p className="text-xs text-[#86868B] mt-1">Clear answers to your key insurance queries</p>
+          <p className="text-xs text-[#86868B] mt-1">
+            {lang === "hi" ? "आपके मुख्य बीमा प्रश्नों के स्पष्ट उत्तर" : "Clear answers to your key insurance queries"}
+          </p>
         </div>
 
         <div className="space-y-3">
@@ -588,11 +597,18 @@ export default function HomePage() {
             </p>
 
             {leadSubmitted ? (
-              <div className="py-6 text-center space-y-2">
+              <div className="py-6 text-center space-y-3">
                 <CheckCircle2 className="w-10 h-10 text-[#34C759] mx-auto" />
                 <p className="text-xs font-bold text-[#1D1D1F]">
                   {t("leadSuccess")}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setShowLeadModal(false)}
+                  className="px-4 py-1.5 rounded-full text-xs font-bold bg-black/[0.05] hover:bg-black/[0.1] text-[#1D1D1F]"
+                >
+                  {lang === "hi" ? "बंद करें" : "Close"}
+                </button>
               </div>
             ) : (
               <form onSubmit={handleLeadSubmit} className="space-y-3.5">
@@ -622,6 +638,23 @@ export default function HomePage() {
                     onChange={(e) => setLeadPhone(e.target.value)}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70 focus:outline-hidden focus:ring-2 focus:ring-[#0071E3]"
                   />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">
+                    {lang === "hi" ? "बीमा श्रेणी" : "Insurance Category"}
+                  </label>
+                  <select
+                    value={leadCategory}
+                    onChange={(e) => setLeadCategory(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70 font-semibold"
+                  >
+                    <option value="SAVINGS">Savings & Maturity</option>
+                    <option value="TERM">Term Life Insurance</option>
+                    <option value="HEALTH">Health Insurance</option>
+                    <option value="CAR">Car Insurance</option>
+                    <option value="BIKE">Two-Wheeler Insurance</option>
+                  </select>
                 </div>
 
                 <button

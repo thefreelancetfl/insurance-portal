@@ -223,7 +223,12 @@ export default function AdminPage() {
   };
 
   const handleDownloadTemplate = () => {
-    window.open("/api/admin/upload-excel?action=template", "_blank");
+    const link = document.createElement("a");
+    link.href = "/api/admin/upload-excel?action=template";
+    link.download = "insurance_plans_template.xlsx";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   // Load Connectors
@@ -258,6 +263,10 @@ export default function AdminPage() {
       if (res.ok) {
         setNewCompany("");
         setNewEndpoint("");
+        setNewBaseComm("15");
+        setNewBonusComm("3");
+        setNewClaimRatio("98.5");
+        setNewCategory("CAR");
         loadConnectors();
       }
     } catch (e) {
@@ -1081,6 +1090,10 @@ export default function AdminPage() {
                 </div>
 
                 <div className="text-[11px] text-[#86868B] space-y-1">
+                  <div className="flex justify-between">
+                    <span>Claim Ratio (CSR):</span>
+                    <span className="font-extrabold text-[#0071E3]">{c.claim_settlement_ratio || 98.5}%</span>
+                  </div>
                   <div className="flex justify-between">
                     <span>Base Commission:</span>
                     <span className="font-extrabold text-[#248A3D]">{c.base_commission_percent}%</span>
