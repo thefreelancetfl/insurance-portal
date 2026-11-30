@@ -13,12 +13,16 @@ import {
   ShieldCheck, 
   Sparkles, 
   ArrowRight, 
-  PhoneCall,
-  X,
-  LogIn,
-  UserPlus,
-  Zap,
-  ChevronRight
+  PhoneCall, 
+  X, 
+  LogIn, 
+  UserPlus, 
+  Zap, 
+  ChevronDown,
+  Lock,
+  Award,
+  Clock,
+  Headphones
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
@@ -32,6 +36,9 @@ export default function HomePage() {
   const [depositAmount, setDepositAmount] = useState<number>(50000);
   const [tenureYears, setTenureYears] = useState<number>(10);
   const [interestRate, setInterestRate] = useState<number>(8.0);
+
+  // FAQ Accordion State
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   // Lead Modal State
   const [showLeadModal, setShowLeadModal] = useState<boolean>(false);
@@ -153,15 +160,40 @@ export default function HomePage() {
       : "/pending-approval"
     : "/login";
 
+  const faqs = [
+    {
+      qEn: "Are policy quotes fetched directly from authorized insurers?",
+      qHi: "क्या सभी बीमा पॉलिसियां और कोट्स अधिकृत कंपनियों से हैं?",
+      aEn: "Yes. All plans and rates are sourced from IRDAI-registered insurance providers (Tata AIA, HDFC Life, ICICI Lombard, Star Health) via live APIs and verified underwriting sheets.",
+      aHi: "हाँ। सभी प्लान्स व दरें सीधे IRDAI-पंजीकृत कंपनियों (टाटा एआईए, एचडीएफसी, आईसीआईसीआई, स्टार हेल्थ) से लाइव API और प्रमाणित अंडरराइटिंग शीट्स के माध्यम से आती हैं।"
+    },
+    {
+      qEn: "How does the agent commission payout work?",
+      qHi: "एजेंट कमीशन और पेआउट कैसे काम करता है?",
+      aEn: "Verified partner agents receive transparent slabs ranging from 12% to 35% depending on category, with real-time rupee calculations shown on every plan card.",
+      aHi: "सत्यापित एजेंटों को 12% से 35% तक का पारदर्शी कमीशन स्लैब मिलता है, जिसका सटीक रुपया पेआउट हर प्लान कार्ड पर तुरंत दिखता है।"
+    },
+    {
+      qEn: "Is maturity benefit under savings plans tax-free?",
+      qHi: "क्या बचत योजनाओं का मैच्योरिटी रिटर्न कर-मुक्त (Tax-Free) होता है?",
+      aEn: "Guaranteed savings plans are eligible for tax deductions under Section 80C, and maturity payouts are 100% tax-free under Section 10(10D) as per Indian income tax guidelines.",
+      aHi: "गारंटीकृत बचत प्लान्स धारा 80C के तहत कर छूट के पात्र हैं और मैच्योरिटी राशि धारा 10(10D) के तहत 100% कर-मुक्त होती है।"
+    },
+    {
+      qEn: "Can I share customized proposals with my customers on WhatsApp?",
+      qHi: "क्या मैं व्हाट्सएप पर ग्राहक के साथ सीधे कोटेशन शेयर कर सकता हूँ?",
+      aEn: "Yes. The dashboard includes a 1-click WhatsApp quote generator that crafts an elegant proposal with plan benefits while keeping agent internal commissions strictly private.",
+      aHi: "हाँ। डैशबोर्ड में 1-क्लिक व्हाट्सएप कोट जनरेटर है, जो एजेंट कमीशन को पूरी तरह गोपनीय रखते हुए ग्राहक को सुंदर प्रस्ताव भेजता है।"
+    }
+  ];
+
   return (
     <div className="space-y-16 pb-20">
       {/* Hero Section with Ambient Flare */}
       <section className="relative pt-12 pb-14 md:pt-20 md:pb-24 overflow-hidden">
-        {/* Soft Radial Center Flare */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-[#0071E3]/12 via-[#AF52DE]/10 to-transparent blur-3xl pointer-events-none rounded-full" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          {/* Apple Pill Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full apple-glass shadow-apple-card text-xs font-semibold text-[#1D1D1F] border border-white/80">
             <span className="w-2 h-2 rounded-full bg-[#34C759] animate-pulse" />
             <span className="text-[#0071E3] font-bold">100% Free Platform</span>
@@ -177,7 +209,6 @@ export default function HomePage() {
             {t("heroSubtitle")}
           </p>
 
-          {/* Dual Action Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-3">
             <a
               href="#calculators"
@@ -201,7 +232,6 @@ export default function HomePage() {
       {/* Apple Dark Glassmorphic Partner Access Card */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative rounded-3xl apple-glass-dark p-6 sm:p-10 text-white shadow-apple-pop overflow-hidden specular-top group">
-          {/* Subtle Ambient Flare inside card */}
           <div className="absolute -right-20 -top-20 w-80 h-80 bg-gradient-to-br from-[#0071E3]/30 via-[#34C759]/20 to-transparent blur-2xl rounded-full pointer-events-none" />
           <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-gradient-to-tr from-[#AF52DE]/25 to-transparent blur-2xl rounded-full pointer-events-none" />
 
@@ -290,7 +320,6 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Mac Segmented Switcher Tabs */}
             <div className="inline-flex p-1 bg-black/[0.05] rounded-full border border-black/[0.04] backdrop-blur-md">
               <button
                 onClick={() => {
@@ -342,9 +371,7 @@ export default function HomePage() {
 
           {/* Calculator Body */}
           <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Controls */}
             <div className="lg:col-span-7 space-y-6 flex flex-col justify-between">
-              {/* Slider 1: Deposit */}
               <div className="space-y-2.5">
                 <div className="flex justify-between items-center text-xs font-bold text-[#1D1D1F]">
                   <span>{t("depositAmount")}</span>
@@ -363,7 +390,6 @@ export default function HomePage() {
                 />
               </div>
 
-              {/* Slider 2: Tenure */}
               {calcTab !== "VEHICLE" && (
                 <div className="space-y-2.5">
                   <div className="flex justify-between items-center text-xs font-bold text-[#1D1D1F]">
@@ -384,7 +410,6 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Slider 3: Expected Rate (Savings only) */}
               {calcTab === "SAVINGS" && (
                 <div className="space-y-2.5">
                   <div className="flex justify-between items-center text-xs font-bold text-[#1D1D1F]">
@@ -405,7 +430,6 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Benefit Badges */}
               <div className="pt-2 grid grid-cols-2 gap-2.5 text-xs text-[#86868B]">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#34C759] shrink-0" />
@@ -426,9 +450,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Apple Dark Glass Output Card */}
             <div className="lg:col-span-5 rounded-3xl apple-glass-dark p-6 sm:p-7 text-white flex flex-col justify-between shadow-apple-pop specular-top relative overflow-hidden">
-              {/* Corner Flare */}
               <div className="absolute top-0 right-0 w-44 h-44 bg-[#0071E3]/25 blur-2xl rounded-full pointer-events-none" />
 
               <div className="relative z-10 space-y-5">
@@ -475,42 +497,79 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Apple Why Choose Us Cards */}
+      {/* Apple Trust Features */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="apple-glass-card p-6 rounded-3xl shadow-apple-card space-y-3 specular-top">
-            <div className="w-12 h-12 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center border border-[#0071E3]/20 shadow-xs">
-              <ShieldCheck className="w-6 h-6" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
+            <div className="w-10 h-10 rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center border border-[#0071E3]/20">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-extrabold text-[#1D1D1F]">Direct Comparison</h3>
-            <p className="text-xs text-[#86868B] leading-relaxed">
-              Real-time quotes from IRDAI licensed insurers with verified claim settlement ratios.
-            </p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">IRDAI Registered</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">Quotes directly from regulated insurers with verified settlement track record.</p>
           </div>
 
-          <div className="apple-glass-card p-6 rounded-3xl shadow-apple-card space-y-3 specular-top">
-            <div className="w-12 h-12 rounded-2xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center border border-[#34C759]/20 shadow-xs">
-              <TrendingUp className="w-6 h-6" />
+          <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
+            <div className="w-10 h-10 rounded-2xl bg-[#34C759]/10 text-[#34C759] flex items-center justify-center border border-[#34C759]/20">
+              <Award className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-extrabold text-[#1D1D1F]">Guaranteed Rates</h3>
-            <p className="text-xs text-[#86868B] leading-relaxed">
-              Transparent policy payout calculations without hidden agent charges or deductions.
-            </p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">Zero Hidden Charges</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">100% transparent policy payouts and guaranteed maturity values.</p>
           </div>
 
-          <div className="apple-glass-card p-6 rounded-3xl shadow-apple-card space-y-3 specular-top">
-            <div className="w-12 h-12 rounded-2xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center border border-[#AF52DE]/20 shadow-xs">
-              <Sparkles className="w-6 h-6" />
+          <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
+            <div className="w-10 h-10 rounded-2xl bg-[#AF52DE]/10 text-[#AF52DE] flex items-center justify-center border border-[#AF52DE]/20">
+              <Clock className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-extrabold text-[#1D1D1F]">Highest Commission</h3>
-            <p className="text-xs text-[#86868B] leading-relaxed">
-              Industry-leading commission slabs for registered insurance partners and operators.
-            </p>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">Instant Delivery</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">Paperless processing with immediate digital policy issuance via WhatsApp.</p>
+          </div>
+
+          <div className="apple-glass-card p-5 rounded-3xl shadow-apple-card space-y-2 specular-top">
+            <div className="w-10 h-10 rounded-2xl bg-[#FF9500]/10 text-[#FF9500] flex items-center justify-center border border-[#FF9500]/20">
+              <Headphones className="w-5 h-5" />
+            </div>
+            <h4 className="text-sm font-extrabold text-[#1D1D1F]">Dedicated Advisor</h4>
+            <p className="text-[11px] text-[#86868B] leading-relaxed">Free claims assistance desk and priority support round the clock.</p>
           </div>
         </div>
       </section>
 
-      {/* Free Callback Modal (Apple Sheet Style) */}
+      {/* World-Class FAQ Accordion */}
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-8">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
+            {lang === "hi" ? "अक्सर पूछे जाने वाले सवाल" : "Frequently Asked Questions"}
+          </h2>
+          <p className="text-xs text-[#86868B] mt-1">Clear answers to your key insurance queries</p>
+        </div>
+
+        <div className="space-y-3">
+          {faqs.map((faq, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div 
+                key={idx}
+                className="apple-glass-card rounded-2xl border border-white/90 shadow-apple-card overflow-hidden transition-all specular-top"
+              >
+                <button
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-[#1D1D1F] hover:bg-black/[0.02] transition-colors"
+                >
+                  <span>{lang === "hi" ? faq.qHi : faq.qEn}</span>
+                  <ChevronDown className={`w-4 h-4 text-[#86868B] shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180 text-[#0071E3]" : ""}`} />
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-1 text-xs text-[#86868B] leading-relaxed border-t border-black/[0.04]">
+                    {lang === "hi" ? faq.aHi : faq.aEn}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Free Callback Modal */}
       {showLeadModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center p-4">
           <div className="apple-glass-card rounded-3xl max-w-sm w-full p-6 shadow-apple-pop border border-white/90 relative animate-in fade-in zoom-in-95 specular-top">
