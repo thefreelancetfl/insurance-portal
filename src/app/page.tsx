@@ -472,7 +472,7 @@ export default function HomePage() {
                       {calcTab === "SAVINGS" ? t("totalInvested") : lang === "hi" ? "वार्षिक प्रीमियम" : "Annual Premium"}
                     </span>
                     <span className="text-white font-bold text-sm">
-                      ₹{depositAmount.toLocaleString("en-IN")}
+                      ₹{(calcTab === "SAVINGS" ? totalInvested : depositAmount).toLocaleString("en-IN")}
                     </span>
                   </div>
                   <div>
@@ -484,7 +484,11 @@ export default function HomePage() {
                         : (lang === "hi" ? "कैशलेस गैरेज" : "Cashless Garages")}
                     </span>
                     <span className="text-[#34C759] font-black text-sm">
-                      {calcTab === "SAVINGS" ? `+₹${estimatedProfit.toLocaleString("en-IN")}` : "100% Tax Free"}
+                      {calcTab === "SAVINGS"
+                        ? `+₹${estimatedProfit.toLocaleString("en-IN")}`
+                        : calcTab === "TERM"
+                        ? (lang === "hi" ? "100% कर-मुक्त" : "100% Tax Free")
+                        : (lang === "hi" ? "9,500+ गैरेज" : "9,500+ Garages")}
                     </span>
                   </div>
                 </div>

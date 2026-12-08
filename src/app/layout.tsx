@@ -29,7 +29,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="scroll-smooth">
-      <body className="min-h-screen flex flex-col bg-[#F5F5F7] text-[#1D1D1F] pb-16 md:pb-0 relative selection:bg-sky-500/20 selection:text-sky-900">
+      <body className="min-h-screen flex flex-col bg-[#F5F5F7] text-[#1D1D1F] pb-24 md:pb-0 relative selection:bg-sky-500/20 selection:text-sky-900">
         {/* Apple Atmospheric Mesh Flares */}
         <div className="apple-bg-mesh" />
         

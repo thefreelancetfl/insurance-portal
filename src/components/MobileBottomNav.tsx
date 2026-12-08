@@ -21,7 +21,7 @@ export default function MobileBottomNav() {
     : "/login";
 
   return (
-    <div className="md:hidden fixed bottom-3 left-4 right-4 z-50">
+    <div className="md:hidden fixed bottom-3 left-4 right-4 z-40">
       <div className="apple-glass rounded-3xl border border-white/80 shadow-apple-pop px-3 py-2 max-w-md mx-auto specular-top">
         <div className="grid grid-cols-4 items-center gap-1">
           <Link

@@ -8,12 +8,12 @@ export async function GET(req: Request) {
   try {
     const token = extractTokenFromRequest(req);
     if (!token) {
-      return NextResponse.json({ user: null }, { status: 401 });
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
     const payload = await verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ user: null }, { status: 401 });
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
     const db = getDb();
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     );
 
     if (!user) {
-      return NextResponse.json({ user: null }, { status: 401 });
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
     return NextResponse.json({ user });
