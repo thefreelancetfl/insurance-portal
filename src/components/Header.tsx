@@ -2,19 +2,29 @@
 
 import React from "react";
 import Link from "next/link";
-import { Shield, Globe, User, LogOut, LayoutDashboard, Settings, UserPlus, Sparkles } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Shield, Globe, User, LogOut, LayoutDashboard, Settings, UserPlus, ExternalLink, Clock } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
 
 export default function Header() {
   const { lang, toggleLang, t } = useLanguage();
   const { user, logout } = useUser();
+  const pathname = usePathname();
+
+  const workspaceHome = user
+    ? user.role === "SUPER_ADMIN"
+      ? "/admin"
+      : user.status === "APPROVED"
+      ? "/dashboard"
+      : "/pending-approval"
+    : "/";
 
   return (
     <div className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
       <header className="max-w-7xl mx-auto h-14 rounded-2xl apple-glass px-4 sm:px-6 flex items-center justify-between pointer-events-auto shadow-apple-card specular-top transition-all">
-        {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group">
+        {/* Brand — routes to Workspace Home when logged in, Public Home when logged out */}
+        <Link href={workspaceHome} className="flex items-center gap-2.5 group">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-b from-[#0077ED] to-[#0071E3] flex items-center justify-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_2px_8px_rgba(0,113,227,0.35)] group-hover:scale-105 transition-transform">
             <Shield className="w-4 h-4 fill-white/20 stroke-white stroke-[2.2]" />
           </div>
@@ -23,48 +33,124 @@ export default function Header() {
               {t("brand")}
             </span>
             <span className="text-[10px] font-semibold text-[#0071E3] tracking-wider uppercase mt-0.5">
-              {t("tagline")}
+              {user ? (user.role === "SUPER_ADMIN" ? t("admin") : t("tagline")) : t("tagline")}
             </span>
           </div>
         </Link>
 
-        {/* Mac Segmented Navigation Control */}
+        {/* Mac Segmented Navigation Control — Adapts intelligently to Auth & Role */}
         <nav className="hidden md:flex items-center gap-0.5 bg-black/[0.04] p-1 rounded-full border border-black/[0.04] backdrop-blur-md">
-          <Link
-            href="/"
-            className="px-3.5 py-1 rounded-full text-xs font-medium text-[#1D1D1F] hover:bg-white/80 transition-all hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
-          >
-            {t("home")}
-          </Link>
-          <a
-            href="/#calculators"
-            className="px-3.5 py-1 rounded-full text-xs font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80 transition-all hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
-          >
-            {t("calculators")}
-          </a>
-          <a
-            href="/#categories"
-            className="px-3.5 py-1 rounded-full text-xs font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80 transition-all hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
-          >
-            {t("categories")}
-          </a>
-          {user && user.status === "APPROVED" && (
-            <Link
-              href="/dashboard"
-              className="px-3.5 py-1 rounded-full text-xs font-semibold text-[#0071E3] hover:bg-white transition-all flex items-center gap-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.06)] bg-white/60"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>{t("dashboard")}</span>
-            </Link>
-          )}
-          {user?.role === "SUPER_ADMIN" && (
-            <Link
-              href="/admin"
-              className="px-3.5 py-1 rounded-full text-xs font-semibold text-[#FF9500] hover:bg-white transition-all flex items-center gap-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.06)] bg-white/60"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>{t("admin")}</span>
-            </Link>
+          {!user ? (
+            <>
+              <Link
+                href="/"
+                className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  pathname === "/"
+                    ? "bg-white text-[#1D1D1F] font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                {t("home")}
+              </Link>
+              <a
+                href="/#calculators"
+                className="px-3.5 py-1 rounded-full text-xs font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80 transition-all hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+              >
+                {t("calculators")}
+              </a>
+              <a
+                href="/#categories"
+                className="px-3.5 py-1 rounded-full text-xs font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80 transition-all hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+              >
+                {t("categories")}
+              </a>
+            </>
+          ) : user.role === "SUPER_ADMIN" ? (
+            <>
+              <Link
+                href="/admin"
+                className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  pathname.startsWith("/admin")
+                    ? "bg-white text-[#FF9500] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span>{t("adminConsole")}</span>
+              </Link>
+              <Link
+                href="/dashboard"
+                className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  pathname.startsWith("/dashboard")
+                    ? "bg-white text-[#0071E3] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>{t("agentCatalog")}</span>
+              </Link>
+              <Link
+                href="/?preview=public"
+                className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1 ${
+                  pathname === "/"
+                    ? "bg-white text-[#1D1D1F] font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>{t("publicSite")}</span>
+              </Link>
+            </>
+          ) : user.status === "APPROVED" ? (
+            <>
+              <Link
+                href="/dashboard"
+                className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  pathname.startsWith("/dashboard")
+                    ? "bg-white text-[#0071E3] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>{t("agentWorkspace")}</span>
+              </Link>
+              <Link
+                href="/?preview=public"
+                className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1 ${
+                  pathname === "/"
+                    ? "bg-white text-[#1D1D1F] font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>{t("publicSite")}</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/pending-approval"
+                className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  pathname.startsWith("/pending-approval")
+                    ? "bg-white text-[#FF9500] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>{t("verificationStatus")}</span>
+              </Link>
+              <Link
+                href="/?preview=public"
+                className={`px-3.5 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1 ${
+                  pathname === "/"
+                    ? "bg-white text-[#1D1D1F] font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    : "text-[#86868B] hover:text-[#1D1D1F] hover:bg-white/80"
+                }`}
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>{t("publicSite")}</span>
+              </Link>
+            </>
           )}
         </nav>
 
