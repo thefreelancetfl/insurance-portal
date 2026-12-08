@@ -243,13 +243,8 @@ export default function HomePage() {
                 <span>{lang === "hi" ? "आधिकारिक पार्टनर पोर्टल" : "Authorized Partner Network"}</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                {lang === "hi" ? "आंतरिक कमीशन दरें व तुलना देखने के लिए लॉगिन करें" : "Access Internal Commissions & Live Quotes"}
+                {lang === "hi" ? "पार्टनर कमीशन व लाइव कोटेशन" : "Partner Commissions & Live Quotes"}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-                {lang === "hi"
-                  ? "35% तक का उच्चतम कमीशन स्लैब, 21+ सत्यापित प्लान्स और 1-क्लिक WhatsApp कोटेशन जनरेटर केवल अधिकृत पार्टनर्स के लिए उपलब्ध हैं।"
-                  : "Unlock up to 35% commission payouts, multi-provider API comparisons, and one-click WhatsApp client quotes."}
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">

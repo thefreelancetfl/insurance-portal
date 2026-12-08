@@ -390,49 +390,41 @@ export default function AdminPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FF9500]/15 text-[#D97706] border border-[#FF9500]/30 uppercase tracking-wider">
-            Super Administrator Control
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight mt-1">
-            Platform Command Center
-          </h1>
-          <p className="text-xs text-[#86868B] mt-0.5">
-            Real-time agent sales monitoring, customer assignment, and tariff control
-          </p>
-        </div>
+      {/* Top Banner — Title cleanly above Menu */}
+      <div className="flex flex-col gap-3">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
+          Platform Command Center
+        </h1>
 
-        {/* macOS Segmented Switcher */}
-        <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full border border-black/[0.04] backdrop-blur-md overflow-x-auto self-start sm:self-auto">
+        {/* macOS Segmented Switcher — Wraps cleanly, zero horizontal scroll */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-black/[0.04] p-1.5 rounded-2xl border border-black/[0.04] backdrop-blur-md w-full">
           <button
             onClick={() => setActiveTab("SALES")}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "SALES"
                 ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
                 : "text-[#86868B] hover:text-[#1D1D1F]"
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5 text-[#34C759]" />
-            <span>Sales & Commissions</span>
+            <span>Sales</span>
           </button>
 
           <button
             onClick={() => setActiveTab("LEADS")}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "LEADS"
                 ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
                 : "text-[#86868B] hover:text-[#1D1D1F]"
             }`}
           >
             <UserCheck className="w-3.5 h-3.5 text-[#0071E3]" />
-            <span>Assign Customers ({leads.filter(l => !l.agent_id && l.status !== "CLOSED").length})</span>
+            <span>Assign ({leads.filter(l => !l.agent_id && l.status !== "CLOSED").length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab("AGENTS")}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "AGENTS"
                 ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
                 : "text-[#86868B] hover:text-[#1D1D1F]"
@@ -444,19 +436,19 @@ export default function AdminPage() {
 
           <button
             onClick={() => setActiveTab("EXCEL")}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "EXCEL"
                 ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
                 : "text-[#86868B] hover:text-[#1D1D1F]"
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Tariff Plans</span>
+            <span>Plans</span>
           </button>
 
           <button
             onClick={() => setActiveTab("APIS")}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "APIS"
                 ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
                 : "text-[#86868B] hover:text-[#1D1D1F]"
@@ -472,51 +464,44 @@ export default function AdminPage() {
       {activeTab === "SALES" && (
         <div className="space-y-6 animate-in fade-in">
           {/* Executive KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="apple-glass-card rounded-3xl p-4 sm:p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
               <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Policies Closed</span>
               <div className="text-2xl font-black text-[#1D1D1F] flex items-center gap-2">
                 <span>{salesAnalytics.totalSold}</span>
-                <span className="text-xs font-bold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">Active</span>
+                <span className="text-[10px] font-bold text-[#34C759] bg-[#34C759]/10 px-2 py-0.5 rounded-full">Active</span>
               </div>
-              <p className="text-[11px] text-[#86868B]">Total verified customer conversions</p>
             </div>
 
-            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Total Gross Premium</span>
-              <div className="text-2xl font-black text-[#0071E3]">
+            <div className="apple-glass-card rounded-3xl p-4 sm:p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Gross Premium</span>
+              <div className="text-xl sm:text-2xl font-black text-[#0071E3]">
                 ₹{salesAnalytics.totalGrossPremium.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-[#86868B]">Total policy business volume</p>
             </div>
 
-            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Agent Commissions</span>
-              <div className="text-2xl font-black text-[#248A3D]">
+            <div className="apple-glass-card rounded-3xl p-4 sm:p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Commissions</span>
+              <div className="text-xl sm:text-2xl font-black text-[#248A3D]">
                 ₹{salesAnalytics.totalCommissionDisbursed.toLocaleString("en-IN")}
               </div>
-              <p className="text-[11px] text-[#86868B]">Disbursed to verified advisors</p>
             </div>
 
-            <div className="apple-glass-card rounded-3xl p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Conversion Rate</span>
+            <div className="apple-glass-card rounded-3xl p-4 sm:p-5 shadow-apple-card border border-white/90 space-y-1 specular-top">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#86868B]">Conversion</span>
               <div className="text-2xl font-black text-[#AF52DE]">
                 {leads.length > 0 ? Math.round((salesAnalytics.totalSold / leads.length) * 100) : 0}%
               </div>
-              <p className="text-[11px] text-[#86868B]">Inquiry to policy conversion</p>
             </div>
           </div>
 
           {/* Agent Sales Leaderboard */}
-          <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
+          <div className="apple-glass-card rounded-4xl p-5 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
             <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
-              <div>
-                <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
-                  <Award className="w-4 h-4 text-[#FF9500]" />
-                  <span>Agent Sales Performance Leaderboard</span>
-                </h2>
-                <p className="text-xs text-[#86868B]">Direct revenue contribution and policy count per registered partner</p>
-              </div>
+              <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#FF9500]" />
+                <span>Sales Leaderboard</span>
+              </h2>
             </div>
 
             {salesAnalytics.leaderboard.length === 0 ? (
@@ -559,12 +544,9 @@ export default function AdminPage() {
           </div>
 
           {/* Sales Transaction Ledger */}
-          <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
+          <div className="apple-glass-card rounded-4xl p-5 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
             <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
-              <div>
-                <h2 className="text-base font-extrabold text-[#1D1D1F]">Verified Policies Sold (Audit Log)</h2>
-                <p className="text-xs text-[#86868B]">Customer policies, assigned selling agents, and commission breakdown</p>
-              </div>
+              <h2 className="text-base font-extrabold text-[#1D1D1F]">Verified Policies Sold</h2>
               <button
                 onClick={loadLeads}
                 className="px-3.5 py-1 rounded-full text-xs font-bold bg-black/[0.04] hover:bg-black/[0.08] text-[#1D1D1F] transition-all"
@@ -573,7 +555,44 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card View (Zero Horizontal Scroll) */}
+            <div className="md:hidden space-y-3">
+              {salesAnalytics.closedLeads.map((l) => (
+                <div key={l.id} className="p-4 rounded-2xl bg-white/80 border border-black/[0.06] space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-extrabold text-sm text-[#1D1D1F] block truncate">{l.customer_name}</span>
+                      <span className="text-[11px] text-[#86868B]">{l.customer_phone}</span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0071E3]/10 text-[#0071E3] shrink-0">
+                      {l.category}
+                    </span>
+                  </div>
+                  <div className="text-xs font-semibold text-[#1D1D1F]">{l.selected_plan_name}</div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.05] text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#86868B] block">Premium</span>
+                      <span className="font-black text-[#1D1D1F]">₹{Number(l.premium_amount).toLocaleString("en-IN")}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-[#86868B] block">Agent Payout</span>
+                      <span className="font-black text-[#248A3D]">₹{Number(l.estimated_commission).toLocaleString("en-IN")}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-[#86868B] block">Sold By</span>
+                      <span className="font-semibold text-[#1D1D1F] truncate block">{l.agent_name || "Direct"}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-[#86868B] block">Renewal</span>
+                      <span className="font-semibold text-[#FF9500]">{l.renewal_due_date || "—"}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
@@ -631,27 +650,22 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB: ASSIGN CUSTOMERS & LEADS (कस्टमर असाइनमेंट) */}
+      {/* TAB: ASSIGN CUSTOMERS & LEADS */}
       {activeTab === "LEADS" && (
-        <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top animate-in fade-in">
+        <div className="apple-glass-card rounded-4xl p-5 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/[0.05]">
-            <div>
-              <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-[#0071E3]" />
-                <span>Customer Pipeline & Agent Assignment</span>
-              </h2>
-              <p className="text-xs text-[#86868B]">
-                Assign incoming customer inquiries to verified agents with 1 click
-              </p>
-            </div>
+            <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#0071E3]" />
+              <span>Customer Pipeline</span>
+            </h2>
 
             {/* Filter Pills */}
-            <div className="flex items-center gap-1 bg-black/[0.04] p-1 rounded-full text-xs self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-1 bg-black/[0.04] p-1 rounded-2xl text-xs self-start sm:self-auto">
               {(["ALL", "UNASSIGNED", "CONTACTED", "CLOSED"] as const).map((filter) => (
                 <button
                   key={filter}
                   onClick={() => setLeadFilter(filter)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
+                  className={`px-3 py-1 rounded-xl text-[11px] font-bold transition-all ${
                     leadFilter === filter
                       ? "bg-white text-[#1D1D1F] shadow-xs"
                       : "text-[#86868B] hover:text-[#1D1D1F]"
@@ -664,12 +678,91 @@ export default function AdminPage() {
           </div>
 
           {leadsLoading ? (
-            <div className="py-12 text-center text-xs text-[#86868B]">Loading leads...</div>
+            <div className="py-12 text-center text-xs text-[#86868B]">Loading...</div>
           ) : filteredLeads.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#86868B]">No customer inquiries match this filter.</div>
+            <div className="py-12 text-center text-xs text-[#86868B]">No inquiries found.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <>
+              {/* Mobile Card View (Zero Horizontal Scroll) */}
+              <div className="md:hidden space-y-3">
+                {filteredLeads.map((l) => (
+                  <div key={l.id} className="p-4 rounded-2xl bg-white/80 border border-black/[0.06] space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-sm text-[#1D1D1F] block truncate">{l.customer_name}</span>
+                        <span className="text-[11px] text-[#86868B]">{l.customer_phone}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={`https://wa.me/${l.customer_phone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="p-1.5 rounded-full bg-[#34C759]/10 text-[#34C759]"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                        </a>
+                        <a
+                          href={`tel:${l.customer_phone}`}
+                          className="p-1.5 rounded-full bg-[#0071E3]/10 text-[#0071E3]"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-2 border-t border-black/[0.05]">
+                      <div className="min-w-0 pr-2">
+                        <span className="font-semibold text-[#1D1D1F] block truncate">{l.selected_plan_name}</span>
+                        <span className="text-[10px] font-bold text-[#0071E3]">{l.category}</span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-black text-[#1D1D1F] block">₹{Number(l.premium_amount).toLocaleString("en-IN")}</span>
+                        <span className="text-[10px] text-[#248A3D] font-bold">Comm: ₹{Number(l.estimated_commission).toLocaleString("en-IN")}</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.05]">
+                      <select
+                        value={l.agent_id || ""}
+                        disabled={assigningLeadId === l.id}
+                        onChange={(e) => handleAssignAgent(l.id, e.target.value)}
+                        className={`w-full text-[11px] rounded-xl px-2 py-1.5 border font-semibold ${
+                          l.agent_id
+                            ? "bg-[#34C759]/10 text-[#248A3D] border-[#34C759]/30"
+                            : "bg-[#FF9500]/10 text-[#D97706] border-[#FF9500]/30"
+                        }`}
+                      >
+                        <option value="">Assign Agent...</option>
+                        {approvedAgents.map((ag) => (
+                          <option key={ag.id} value={ag.id}>
+                            {ag.name} ({ag.city})
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={l.status}
+                        onChange={(e) => handleUpdateLeadStatus(l.id, e.target.value)}
+                        className={`w-full text-[11px] font-bold rounded-xl px-2 py-1.5 border ${
+                          l.status === "CLOSED"
+                            ? "bg-[#34C759]/15 text-[#248A3D] border-[#34C759]/30"
+                            : l.status === "CONTACTED"
+                            ? "bg-[#0071E3]/15 text-[#0071E3] border-[#0071E3]/30"
+                            : "bg-[#FF9500]/15 text-[#D97706] border-[#FF9500]/30"
+                        }`}
+                      >
+                        <option value="NEW">NEW</option>
+                        <option value="CONTACTED">CONTACTED</option>
+                        <option value="CLOSED">CLOSED</option>
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
+                <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
                     <th className="py-2.5 px-3">Customer Contact</th>
@@ -772,19 +865,17 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}
 
       {/* TAB: AGENT ROSTER */}
       {activeTab === "AGENTS" && (
-        <div className="apple-glass-card rounded-4xl p-6 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top animate-in fade-in">
+        <div className="apple-glass-card rounded-4xl p-5 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top animate-in fade-in">
           <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
-            <div>
-              <h2 className="text-base font-extrabold text-[#1D1D1F]">Partner Verification Roster</h2>
-              <p className="text-xs text-[#86868B]">Approve, reject, or inspect registered advisor credentials</p>
-            </div>
+            <h2 className="text-base font-extrabold text-[#1D1D1F]">Partner Roster</h2>
             <button
               onClick={loadAgents}
               className="px-3.5 py-1 rounded-full text-xs font-bold bg-black/[0.04] hover:bg-black/[0.08] text-[#1D1D1F] transition-all"
@@ -794,12 +885,66 @@ export default function AdminPage() {
           </div>
 
           {agentsLoading ? (
-            <div className="py-12 text-center text-xs text-[#86868B]">Loading agents...</div>
+            <div className="py-12 text-center text-xs text-[#86868B]">Loading...</div>
           ) : agents.length === 0 ? (
             <div className="py-12 text-center text-xs text-[#86868B]">No agents registered yet.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {agents.map((ag) => (
+                  <div key={ag.id} className="p-4 rounded-2xl bg-white/80 border border-black/[0.06] space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-sm text-[#1D1D1F] block truncate">{ag.name}</span>
+                        <span className="text-[11px] text-[#86868B] block truncate">{ag.email}</span>
+                        <span className="text-[11px] text-[#86868B]">{ag.phone} • {ag.city}</span>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          ag.status === "APPROVED"
+                            ? "bg-[#34C759]/15 text-[#248A3D]"
+                            : ag.status === "REJECTED"
+                            ? "bg-rose-500/15 text-rose-700"
+                            : "bg-[#FF9500]/15 text-[#D97706]"
+                        }`}
+                      >
+                        {ag.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/[0.05]">
+                      {ag.status !== "APPROVED" && (
+                        <button
+                          onClick={() => updateAgentStatus(ag.id, "APPROVED")}
+                          className="px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-b from-[#34C759] to-[#28A745] text-white"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {ag.status !== "REJECTED" && (
+                        <button
+                          onClick={() => updateAgentStatus(ag.id, "REJECTED")}
+                          className="px-3 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-700"
+                        >
+                          Reject
+                        </button>
+                      )}
+                      {ag.status !== "PENDING" && (
+                        <button
+                          onClick={() => updateAgentStatus(ag.id, "PENDING")}
+                          className="px-3 py-1 rounded-full text-[11px] font-bold bg-black/[0.05] text-[#86868B]"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
+                <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
                     <th className="py-2.5 px-3">Agent</th>
@@ -866,7 +1011,8 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </div>
       )}
@@ -928,7 +1074,31 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-2.5">
+              {plans.map((p) => (
+                <div key={p.id} className="p-3.5 rounded-2xl bg-white/80 border border-black/[0.06] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-extrabold text-xs text-[#1D1D1F] block truncate">{p.plan_name}</span>
+                    <span className="text-[10px] text-[#86868B] block truncate">{p.company_name} • {p.category}</span>
+                    <div className="flex items-center gap-3 mt-1 text-xs">
+                      <span className="font-black text-[#1D1D1F]">₹{p.base_premium.toLocaleString("en-IN")}</span>
+                      <span className="font-black text-[#248A3D]">{p.base_commission_percent + p.bonus_incentive_percent}% Comm</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => deletePlan(p.id)}
+                    className="p-2 rounded-lg text-[#86868B] hover:text-rose-600 shrink-0"
+                    title="Delete Plan"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
