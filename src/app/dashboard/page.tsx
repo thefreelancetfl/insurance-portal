@@ -27,6 +27,7 @@ import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
 import { ComparisonPlan } from "@/app/api/plans/compare/route";
 import AttendanceGatekeeper, { BranchInfo } from "@/components/AttendanceGatekeeper";
+import { getISTDateString } from "@/lib/attendance";
 
 export default function DashboardPage() {
   const { t, lang } = useLanguage();
@@ -54,7 +55,7 @@ export default function DashboardPage() {
   const [leadCustomerName, setLeadCustomerName] = useState("");
   const [leadCustomerPhone, setLeadCustomerPhone] = useState("");
   const [leadStatus, setLeadStatus] = useState<"NEW" | "CLOSED">("NEW");
-  const [leadPolicyDate, setLeadPolicyDate] = useState(new Date().toISOString().split("T")[0]);
+  const [leadPolicyDate, setLeadPolicyDate] = useState(getISTDateString());
   const [leadSavedSuccess, setLeadSavedSuccess] = useState(false);
 
   // Agent Pipeline State

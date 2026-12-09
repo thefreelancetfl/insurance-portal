@@ -3,6 +3,7 @@ export const runtime = 'edge';
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { extractTokenFromRequest, verifyToken } from "@/lib/auth";
+import { getISTDateString } from "@/lib/attendance";
 
 export async function POST(req: Request) {
   try {
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const leadId = `lead_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const leadId = `lead_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
     const now = new Date().toISOString();
     const leadStatus = status || "NEW";
 
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
     if (leadStatus === "CLOSED") {
       const startDate = policy_start_date ? new Date(policy_start_date) : new Date();
       startDate.setFullYear(startDate.getFullYear() + 1);
-      renewalDueDate = startDate.toISOString().split("T")[0];
+      renewalDueDate = getISTDateString(startDate);
     }
 
     const db = getDb();
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
         selected_plan_name || "General Inquiry",
         parseFloat(premium_amount || "0"),
         parseFloat(estimated_commission || "0"),
-        policy_start_date || (leadStatus === "CLOSED" ? new Date().toISOString().split("T")[0] : null),
+        policy_start_date || (leadStatus === "CLOSED" ? getISTDateString() : null),
         renewalDueDate,
         leadStatus,
         now,
@@ -180,10 +181,10 @@ export async function PATCH(req: Request) {
         const startDate = new Date();
         startDate.setFullYear(startDate.getFullYear() + 1);
         updates.push("renewal_due_date = ?");
-        params.push(startDate.toISOString().split("T")[0]);
+        params.push(getISTDateString(startDate));
         if (!existing.policy_start_date) {
           updates.push("policy_start_date = ?");
-          params.push(new Date().toISOString().split("T")[0]);
+          params.push(getISTDateString());
         }
       }
     }

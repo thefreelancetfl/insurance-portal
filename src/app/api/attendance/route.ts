@@ -141,7 +141,7 @@ export async function POST(req: Request) {
       (await db.get("SELECT * FROM branches LIMIT 1"));
 
     if (action === "off_duty") {
-      const attId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const attId = `att_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
       await db.run(
         `INSERT INTO attendance (
           id, user_id, user_name, user_email, branch_id, branch_name,
@@ -198,7 +198,7 @@ export async function POST(req: Request) {
     }
 
     // Safety Layer #8 & #9: Separate Selfie Storage with 60-day TTL
-    const selfieId = `selfie_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const selfieId = `selfie_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
     const expiresAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
     await db.run(
       "INSERT INTO attendance_selfies (id, image_data, expires_at, created_at) VALUES (?, ?, ?, ?)",
@@ -214,7 +214,7 @@ export async function POST(req: Request) {
 
     const selfieUrl = `/api/attendance/selfie/${selfieId}`;
     const lateInfo = computeLateStatus(now, userRow?.shift_start || "10:30", 15);
-    const attId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const attId = `att_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
 
     await db.run(
       `INSERT INTO attendance (

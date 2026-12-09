@@ -23,6 +23,17 @@ export async function GET(
     const db = getDb();
     await ensureAttendanceSchema(db);
 
+    // Strict RBAC ownership check: only SUPER_ADMIN or the selfie's owner can view it
+    if (payload.role !== "SUPER_ADMIN") {
+      const ownerRow = await db.get(
+        "SELECT user_id FROM attendance WHERE selfie_url = ?",
+        [`/api/attendance/selfie/${id}`]
+      );
+      if (!ownerRow || ownerRow.user_id !== payload.id) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
+
     const row = await db.get(
       "SELECT image_data, expires_at FROM attendance_selfies WHERE id = ?",
       [id]
