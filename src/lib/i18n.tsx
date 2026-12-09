@@ -267,15 +267,15 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [lang, setLangState] = useState<Language>("en");
 
   useEffect(() => {
-    const saved = localStorage.getItem("bima_lang") as Language | null;
-    if (saved && (saved === "en" || saved === "hi")) {
-      setLangState(saved);
+    try {
+      localStorage.removeItem("bima_lang");
+    } catch {
+      // Ignore storage access errors
     }
   }, []);
 
   const setLang = (newLang: Language) => {
     setLangState(newLang);
-    localStorage.setItem("bima_lang", newLang);
   };
 
   const toggleLanguage = () => {
