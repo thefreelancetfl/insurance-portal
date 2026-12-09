@@ -3,7 +3,7 @@ export const runtime = 'edge';
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { extractTokenFromRequest, verifyToken } from "@/lib/auth";
-import { getISTDateString } from "@/lib/attendance";
+import { getISTDateString } from "@/lib/ist";
 
 export async function POST(req: Request) {
   try {

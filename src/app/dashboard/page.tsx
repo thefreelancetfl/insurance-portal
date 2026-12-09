@@ -26,8 +26,7 @@ import {
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
 import { ComparisonPlan } from "@/app/api/plans/compare/route";
-import AttendanceGatekeeper, { BranchInfo } from "@/components/AttendanceGatekeeper";
-import { getISTDateString } from "@/lib/attendance";
+import { getISTDateString } from "@/lib/ist";
 
 export default function DashboardPage() {
   const { t, lang } = useLanguage();
@@ -62,59 +61,6 @@ export default function DashboardPage() {
   const [myLeads, setMyLeads] = useState<any[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
   const [pipelineFilter, setPipelineFilter] = useState<"ALL" | "IN_PROGRESS" | "CLOSED">("ALL");
-
-  // Attendance Gatekeeper State
-  const [attendanceLoading, setAttendanceLoading] = useState(true);
-  const [todayAttendance, setTodayAttendance] = useState<any | null>(null);
-  const [assignedBranch, setAssignedBranch] = useState<BranchInfo | null>(null);
-  const [shiftStart, setShiftStart] = useState<string>("10:30");
-  const [punchingOut, setPunchingOut] = useState(false);
-
-  const loadAttendanceStatus = async () => {
-    setAttendanceLoading(true);
-    try {
-      const res = await fetch("/api/attendance");
-      if (res.ok) {
-        const data = await res.json();
-        setTodayAttendance(data.todayRecord || null);
-        setAssignedBranch(data.branch || null);
-        setShiftStart(data.shiftStart || "10:30");
-      }
-    } catch (e) {
-      console.error("Attendance check failed", e);
-    } finally {
-      setAttendanceLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (user) {
-      if (user.role === "SUPER_ADMIN") {
-        setAttendanceLoading(false);
-      } else {
-        loadAttendanceStatus();
-      }
-    }
-  }, [user]);
-
-  const handlePunchOut = async () => {
-    setPunchingOut(true);
-    try {
-      const res = await fetch("/api/attendance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "punch_out" }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setTodayAttendance(data.record);
-      }
-    } catch (e) {
-      console.error("Punch out failed", e);
-    } finally {
-      setPunchingOut(false);
-    }
-  };
 
   // Auth gate check
   useEffect(() => {
@@ -305,7 +251,7 @@ export default function DashboardPage() {
     return myLeads;
   }, [myLeads, pipelineFilter]);
 
-  if (userLoading || (!user && loading) || (user && user.role !== "SUPER_ADMIN" && attendanceLoading)) {
+  if (userLoading || (!user && loading)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-[#0071E3] border-t-transparent animate-spin" />
@@ -313,52 +259,15 @@ export default function DashboardPage() {
     );
   }
 
-  // Gatekeeper Lock: Non-Admin users must punch in before accessing portal
-  if (user && user.role !== "SUPER_ADMIN" && !todayAttendance) {
-    return (
-      <AttendanceGatekeeper
-        userName={user.name}
-        userRole={user.role}
-        branch={assignedBranch}
-        shiftStart={shiftStart}
-        onSuccess={(record) => setTodayAttendance(record)}
-      />
-    );
-  }
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Top Banner & Control Center Header — Title cleanly above Menu */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1F] tracking-tight">
             {t("dashboard")}
           </h1>
-          <div className="flex items-center gap-2">
-            {todayAttendance && (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-black/[0.06] text-[11px] font-bold">
-                <span className={todayAttendance.off_duty ? "text-[#FF9500]" : "text-[#248A3D]"}>
-                  {todayAttendance.off_duty
-                    ? "Off-Duty (0h)"
-                    : `In: ${todayAttendance.in_time_ist}${todayAttendance.is_late ? ` • Late ${todayAttendance.late_minutes}m` : ""}`}
-                </span>
-                {!todayAttendance.out_timestamp ? (
-                  <button
-                    onClick={handlePunchOut}
-                    disabled={punchingOut}
-                    className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 hover:bg-rose-500/25 transition-colors"
-                  >
-                    {punchingOut ? "..." : "Punch Out"}
-                  </button>
-                ) : (
-                  <span className="text-[#0071E3]">
-                    Out: {todayAttendance.out_time_ist} ({todayAttendance.duty_hours}h)
-                  </span>
-                )}
-              </div>
-            )}
-            <span className="text-xs text-[#86868B] font-semibold truncate">{user?.name}</span>
-          </div>
+          <span className="text-xs text-[#86868B] font-semibold truncate">{user?.name}</span>
         </div>
 
         {/* macOS View Switcher: Plans vs Pipeline — Wraps cleanly, zero horizontal scroll */}

@@ -2,7 +2,6 @@ export const runtime = 'edge';
 
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { ensureAttendanceSchema } from "@/db/attendance-schema";
 import { verifyPassword, createToken } from "@/lib/auth";
 
 export async function POST(req: Request) {
@@ -19,7 +18,6 @@ export async function POST(req: Request) {
 
     const cleanEmail = String(email).trim().toLowerCase();
     const db = getDb();
-    await ensureAttendanceSchema(db);
 
     const user = await db.get(
       "SELECT id, name, email, phone, city, password_hash, role, status, failed_attempts, locked_until FROM users WHERE LOWER(email) = ?",

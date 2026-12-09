@@ -23,10 +23,7 @@ import {
   UserCheck,
   Search,
   Filter,
-  DollarSign,
-  Clock,
-  MapPin,
-  Camera
+  DollarSign
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { useUser } from "@/lib/user-context";
@@ -36,7 +33,7 @@ export default function AdminPage() {
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = useState<"AGENTS" | "SALES" | "LEADS" | "EXCEL" | "APIS" | "ATTENDANCE">("SALES");
+  const [activeTab, setActiveTab] = useState<"AGENTS" | "SALES" | "LEADS" | "EXCEL" | "APIS">("SALES");
 
   // Tab 1: Agents
   const [agents, setAgents] = useState<any[]>([]);
@@ -310,99 +307,6 @@ export default function AdminPage() {
     }
   };
 
-  // Tab 6: Attendance & Branches
-  const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
-  const [branches, setBranches] = useState<any[]>([]);
-  const [attLoading, setAttLoading] = useState(false);
-  const [purgeMsg, setPurgeMsg] = useState<string | null>(null);
-  const [previewSelfie, setPreviewSelfie] = useState<string | null>(null);
-  const [selectedBranchId, setSelectedBranchId] = useState("branch_hq_01");
-  const [branchLat, setBranchLat] = useState("");
-  const [branchLng, setBranchLng] = useState("");
-  const [branchRadius, setBranchRadius] = useState("120");
-  const [branchMsg, setBranchMsg] = useState<string | null>(null);
-
-  const loadAttendance = async () => {
-    setAttLoading(true);
-    try {
-      const res = await fetch("/api/attendance");
-      const data = await res.json();
-      if (res.ok) {
-        setAttendanceRecords(data.records || []);
-        setBranches(data.branches || []);
-        const b = (data.branches || []).find((x: any) => x.id === selectedBranchId) || data.branches?.[0];
-        if (b) {
-          setSelectedBranchId(b.id);
-          setBranchLat(String(b.latitude));
-          setBranchLng(String(b.longitude));
-          setBranchRadius(String(b.radius_meters || 120));
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setAttLoading(false);
-    }
-  };
-
-  const handleAttendanceDecision = async (id: string, status: "approved" | "rejected") => {
-    try {
-      const res = await fetch("/api/attendance", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setAttendanceRecords((prev) => prev.map((r) => (r.id === id ? data.record : r)));
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handlePurgeSelfies = async () => {
-    setPurgeMsg(null);
-    try {
-      const res = await fetch("/api/attendance/purge", { method: "POST" });
-      const data = await res.json();
-      if (res.ok) setPurgeMsg(data.message);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleSaveBranch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBranchMsg(null);
-    try {
-      const res = await fetch("/api/admin/branches", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: selectedBranchId,
-          latitude: Number(branchLat),
-          longitude: Number(branchLng),
-          radius_meters: Number(branchRadius) || 120,
-        }),
-      });
-      if (res.ok) {
-        setBranchMsg("Branch GPS updated!");
-        loadAttendance();
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fillCurrentGPS = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setBranchLat(pos.coords.latitude.toFixed(6));
-      setBranchLng(pos.coords.longitude.toFixed(6));
-    });
-  };
-
   // Initial load
   useEffect(() => {
     if (user?.role === "SUPER_ADMIN") {
@@ -410,7 +314,6 @@ export default function AdminPage() {
       loadLeads();
       if (activeTab === "EXCEL") loadPlans();
       if (activeTab === "APIS") loadConnectors();
-      if (activeTab === "ATTENDANCE") loadAttendance();
     }
   }, [user, activeTab]);
 
@@ -553,18 +456,6 @@ export default function AdminPage() {
           >
             <PlugZap className="w-3.5 h-3.5" />
             <span>Gateways</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("ATTENDANCE")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "ATTENDANCE"
-                ? "bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                : "text-[#86868B] hover:text-[#1D1D1F]"
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5 text-[#0071E3]" />
-            <span>Attendance</span>
           </button>
         </div>
       </div>
@@ -1395,289 +1286,6 @@ export default function AdminPage() {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB: ATTENDANCE & BRANCH GEOFENCING */}
-      {activeTab === "ATTENDANCE" && (
-        <div className="space-y-6 animate-in fade-in">
-          {/* Branch Geofence Settings */}
-          <div className="apple-glass-card rounded-4xl p-5 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.05]">
-              <h2 className="text-base font-extrabold text-[#1D1D1F] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#0071E3]" />
-                <span>Branch GPS Geofence</span>
-              </h2>
-              <button
-                type="button"
-                onClick={handlePurgeSelfies}
-                className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 hover:bg-rose-500/20"
-              >
-                Purge 60-Day Expired Selfies
-              </button>
-            </div>
-
-            {purgeMsg && (
-              <div className="p-3 rounded-xl bg-[#34C759]/10 text-[#248A3D] text-xs font-bold">
-                {purgeMsg}
-              </div>
-            )}
-
-            <form onSubmit={handleSaveBranch} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-              <div>
-                <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">Branch</label>
-                <select
-                  value={selectedBranchId}
-                  onChange={(e) => {
-                    const b = branches.find((x) => x.id === e.target.value);
-                    setSelectedBranchId(e.target.value);
-                    if (b) {
-                      setBranchLat(String(b.latitude));
-                      setBranchLng(String(b.longitude));
-                      setBranchRadius(String(b.radius_meters || 120));
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70"
-                >
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">Latitude</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={branchLat}
-                  onChange={(e) => setBranchLat(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">Longitude</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={branchLng}
-                  onChange={(e) => setBranchLng(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-[#1D1D1F] block mb-1">Radius (m)</label>
-                <input
-                  type="number"
-                  value={branchRadius}
-                  onChange={(e) => setBranchRadius(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-black/[0.1] bg-white/70"
-                />
-              </div>
-
-              <div className="sm:col-span-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={fillCurrentGPS}
-                  className="px-4 py-2 rounded-full text-xs font-bold bg-black/[0.05] text-[#1D1D1F]"
-                >
-                  Use My Current GPS
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-full text-xs font-bold bg-gradient-to-b from-[#0077ED] to-[#0071E3] text-white"
-                >
-                  Save Branch GPS
-                </button>
-                {branchMsg && <span className="text-xs font-bold text-[#248A3D] self-center">{branchMsg}</span>}
-              </div>
-            </form>
-          </div>
-
-          {/* Attendance Roster */}
-          <div className="apple-glass-card rounded-4xl p-5 sm:p-8 shadow-apple-card border border-white/90 space-y-4 specular-top">
-            <div className="flex items-center justify-between pb-3 border-b border-black/[0.05]">
-              <h2 className="text-base font-extrabold text-[#1D1D1F]">Attendance Log</h2>
-              <button
-                onClick={loadAttendance}
-                className="px-3.5 py-1 rounded-full text-xs font-bold bg-black/[0.04] text-[#1D1D1F]"
-              >
-                Refresh
-              </button>
-            </div>
-
-            {attLoading ? (
-              <div className="py-10 text-center text-xs text-[#86868B]">Loading attendance...</div>
-            ) : attendanceRecords.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#86868B]">No attendance records yet.</div>
-            ) : (
-              <>
-                {/* Mobile Card View */}
-                <div className="md:hidden space-y-3">
-                  {attendanceRecords.map((r) => (
-                    <div key={r.id} className="p-4 rounded-2xl bg-white/80 border border-black/[0.06] space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="font-extrabold text-sm text-[#1D1D1F] block truncate">{r.user_name}</span>
-                          <span className="text-[11px] text-[#86868B]">{r.date_ist} • {r.branch_name}</span>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                            r.status === "approved"
-                              ? "bg-[#34C759]/15 text-[#248A3D]"
-                              : "bg-rose-500/15 text-rose-700"
-                          }`}
-                        >
-                          {r.status.toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-black/[0.05]">
-                        <div>
-                          <span className="text-[10px] text-[#86868B] block">In / Out (IST)</span>
-                          <span className="font-bold text-[#1D1D1F]">
-                            {r.in_time_ist} {r.out_time_ist ? `→ ${r.out_time_ist}` : ""}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-[#86868B] block">Hours / Distance</span>
-                          <span className="font-bold text-[#0071E3]">
-                            {r.duty_hours}h • {r.off_duty ? "Off-Duty" : `${r.distance_meters}m`}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-black/[0.05]">
-                        {r.selfie_url && (
-                          <button
-                            type="button"
-                            onClick={() => setPreviewSelfie(r.selfie_url)}
-                            className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#0071E3]/10 text-[#0071E3] flex items-center gap-1"
-                          >
-                            <Camera className="w-3 h-3" /> Selfie
-                          </button>
-                        )}
-                        {r.status !== "rejected" ? (
-                          <button
-                            onClick={() => handleAttendanceDecision(r.id, "rejected")}
-                            className="px-3 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-700"
-                          >
-                            Reject (0h)
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleAttendanceDecision(r.id, "approved")}
-                            className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D]"
-                          >
-                            Approve
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Desktop Table View */}
-                <div className="hidden md:block">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-black/[0.05] text-[#86868B] uppercase text-[10px]">
-                        <th className="py-2 px-3">Partner</th>
-                        <th className="py-2 px-3">Date & Branch</th>
-                        <th className="py-2 px-3">In / Out (IST)</th>
-                        <th className="py-2 px-3">Distance / Late</th>
-                        <th className="py-2 px-3">Status</th>
-                        <th className="py-2 px-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-black/[0.04]">
-                      {attendanceRecords.map((r) => (
-                        <tr key={r.id}>
-                          <td className="py-2.5 px-3">
-                            <span className="font-extrabold text-[#1D1D1F] block">{r.user_name}</span>
-                            <span className="text-[10px] text-[#86868B]">{r.user_email}</span>
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="font-bold text-[#1D1D1F] block">{r.date_ist}</span>
-                            <span className="text-[10px] text-[#86868B]">{r.branch_name}</span>
-                          </td>
-                          <td className="py-2.5 px-3 font-semibold text-[#1D1D1F]">
-                            {r.in_time_ist} {r.out_time_ist ? `→ ${r.out_time_ist}` : ""} ({r.duty_hours}h)
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="font-bold text-[#0071E3] block">
-                              {r.off_duty ? "Off-Duty" : `${r.distance_meters}m`}
-                            </span>
-                            {r.is_late === 1 && (
-                              <span className="text-[10px] font-bold text-[#FF9500]">
-                                Late +{r.late_minutes}m
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                r.status === "approved"
-                                  ? "bg-[#34C759]/15 text-[#248A3D]"
-                                  : "bg-rose-500/15 text-rose-700"
-                              }`}
-                            >
-                              {r.status.toUpperCase()}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-right space-x-1.5">
-                            {r.selfie_url && (
-                              <button
-                                onClick={() => setPreviewSelfie(r.selfie_url)}
-                                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0071E3]/10 text-[#0071E3]"
-                              >
-                                Selfie
-                              </button>
-                            )}
-                            {r.status !== "rejected" ? (
-                              <button
-                                onClick={() => handleAttendanceDecision(r.id, "rejected")}
-                                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-700"
-                              >
-                                Reject
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => handleAttendanceDecision(r.id, "approved")}
-                                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#34C759]/15 text-[#248A3D]"
-                              >
-                                Approve
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Selfie Preview Modal */}
-      {previewSelfie && (
-        <div
-          onClick={() => setPreviewSelfie(null)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="apple-glass-card rounded-3xl p-4 max-w-sm w-full space-y-3"
-          >
-            <img src={previewSelfie} alt="Attendance Selfie" className="w-full rounded-2xl" />
-            <button
-              onClick={() => setPreviewSelfie(null)}
-              className="w-full py-2 rounded-full text-xs font-bold bg-[#1D1D1F] text-white"
-            >
-              Close
-            </button>
           </div>
         </div>
       )}
